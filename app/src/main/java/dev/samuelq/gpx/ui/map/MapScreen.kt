@@ -94,12 +94,9 @@ import dev.samuelq.gpx.ui.record.RecordingOutcomes
 import dev.samuelq.gpx.ui.record.RecordingSheet
 import dev.samuelq.gpx.ui.record.RecordingViewModel
 import dev.samuelq.gpx.ui.record.RecoveryViewModel
-import dev.samuelq.gpx.ui.record.WaypointDialog
 import dev.samuelq.gpx.ui.screenSnackbars
 import dev.samuelq.gpx.ui.theme.routePalette
 import dev.samuelq.gpx.ui.theme.slot
-import dev.samuelq.gpx.ui.track.CategoryDialog
-import dev.samuelq.gpx.ui.track.DiscardTrimDialog
 import dev.samuelq.gpx.ui.track.FocusedTrack
 import dev.samuelq.gpx.ui.track.TrackActions
 import dev.samuelq.gpx.ui.track.TrackNameDialog
@@ -107,7 +104,6 @@ import dev.samuelq.gpx.ui.track.TrackRef
 import dev.samuelq.gpx.ui.track.TrackSheet
 import dev.samuelq.gpx.ui.track.TrackSheetLoading
 import dev.samuelq.gpx.ui.track.TrackSheetPeekHeight
-import dev.samuelq.gpx.ui.track.TrimControls
 import dev.samuelq.gpx.ui.track.shareTrack
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.drop
@@ -173,9 +169,6 @@ fun MapScreen(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(viewModel::importTrack) }
 
-    // Distance by default: on a time axis a stop becomes a gap as wide as the stop.
-    var preferTimeAxis by rememberSaveable { mutableStateOf(false) }
-
     val focusedTrack = (focused as? FocusedTrack.Ready)?.track
     val openList = { onOpenList(viewModel.lastCamera?.area) }
     // Name and colour are the row's, blank for the moment before a new import's row arrives.
@@ -190,8 +183,6 @@ fun MapScreen(
     }
     // A new subject drops the selection, and a new track the trim.
     val screen = rememberMapScreenState(focusedTrack?.id, isRecording, viewModel.screenKept) { viewModel.focus(it) }
-    // Read only by the tooltip's layout, so panning doesn't recompose this screen.
-    val tappedWaypointAt = remember { mutableStateOf(Offset.Zero) }
 
     fun say(message: String, openSettings: (() -> Unit)? = null) = scope.launch {
         snackbars.say(message, openSettings?.let { resources.getString(R.string.settings_title) }) {
@@ -206,6 +197,14 @@ fun MapScreen(
         LocationUse.Record,
         isGpsEnabled = { recorder.isGpsEnabled },
         onGranted = { recorder.start() },
+        say = ::say,
+    )
+    // The track to follow, set just before asking, as the request takes no arguments.
+    var followRequest by remember { mutableStateOf<Long?>(null) }
+    val requestFollow = rememberLocationRequest(
+        LocationUse.Record,
+        isGpsEnabled = { recorder.isGpsEnabled },
+        onGranted = { followRequest?.let { recorder.start(followId = it) } },
         say = ::say,
     )
     val showLocation = rememberLocationRequest(
@@ -225,6 +224,7 @@ fun MapScreen(
         say = ::say,
     )
     LocationRationale(requestRecording)
+    LocationRationale(requestFollow)
     LocationRationale(requestResume)
     LocationRationale(showLocation)
     fun tapLocation() {
@@ -257,9 +257,6 @@ fun MapScreen(
             }
             CentreResult.NotLaidOut -> Unit
         }
-    }
-    val liveWaypoints by remember {
-        derivedStateOf { (recording.value as? RecordingState.Active)?.waypoints.orEmpty() }
     }
 
     LaunchedEffect(focused) {
@@ -308,10 +305,6 @@ fun MapScreen(
         viewModel.messages.collect { message ->
             when (message) {
                 is MapMessage.Say -> say(resources.getString(message.text))
-                is MapMessage.Hidden -> offerUndo(
-                    resources.getString(R.string.track_hidden, message.name),
-                    onUndo = { viewModel.show(message.id) },
-                )
                 is MapMessage.Edited -> offerUndo(
                     resources.getString(message.text, message.name),
                     onUndo = { viewModel.undoEdit(message.edit) },
@@ -482,59 +475,15 @@ fun MapScreen(
 
     // The recording is kept out: it grows every few seconds and would rebuild every track.
     // Keyed on the focused id, not the track: a rebuilt overlay loses its measured extent.
-    val trimRange = screen.trimRange
-    val overlays = remember(state.entities, state.geometry, focusedTrack?.id, focusedColor, palette, trimRange) {
+    val overlays = remember(state.entities, state.geometry, focusedTrack?.id, focusedColor, palette) {
         // Colour from the row, not its position, so it's stable across taps.
         val drawable = state.entities.mapNotNull { row ->
             state.geometry[row.id]?.let { RouteOverlay(row.id, it, palette.slot(row.color.ordinal), row.bounds) }
         }
-        // Include the focused track even if hidden, so its readout has a line to go with.
+        // The focused track before its row's geometry is read, so its readout has a line to go with.
         val unlisted = focusedTrack?.takeIf { focus -> drawable.none { it.trackId == focus.id } }
             ?.let { it.toOverlay(focusedColor, focusedRow?.bounds) }
-        val all = drawable + listOfNotNull(unlisted)
-        // While trimming, the kept part as the track and the whole of it dimmed beneath.
-        val range = trimRange
-        if (range == null || focusedTrack == null) {
-            all
-        } else {
-            all.flatMap { route ->
-                if (route.trackId != focusedTrack.id) {
-                    listOf(route)
-                } else {
-                    listOf(
-                        RouteOverlay(TRIM_CUT_ID, route.points, route.color, route.bounds),
-                        RouteOverlay(route.trackId, route.points.slice(range), route.color, route.bounds),
-                    )
-                }
-            }
-        }
-    }
-
-    val trimMarks = remember(focusedTrack, trimRange) {
-        trimRange?.let { range -> focusedTrack?.let { TrimMarks(it.profile.points, range) } }
-    }
-
-    // What saving the trim would drop with the points.
-    val cutWaypoints = remember(focusedTrack, trimRange) {
-        val range = trimRange ?: return@remember emptySet()
-        focusedTrack?.waypointsCutBy(range)?.toSet().orEmpty()
-    }
-
-    // Declared after the predictive handler, so it's asked first: back leaves a trim before anything
-    // else. Once an end has moved, only after asking: a stray edge swipe would throw the adjustment
-    // away with no undo.
-    var confirmingDiscard by remember { mutableStateOf(false) }
-    BackHandler(enabled = trimRange != null) {
-        if (trimMarks?.moved == true) confirmingDiscard = true else screen.cancelTrim()
-    }
-    if (confirmingDiscard && trimRange != null) {
-        DiscardTrimDialog(
-            onDiscard = {
-                confirmingDiscard = false
-                screen.cancelTrim()
-            },
-            onDismiss = { confirmingDiscard = false },
-        )
+        drawable + listOfNotNull(unlisted)
     }
 
     // Indexed like the analysis, so a chart index is a point on this line.
@@ -634,24 +583,10 @@ fun MapScreen(
 
     // Null until a new import's row arrives.
     val actions = focusedTrack?.let { state.entity(it.id) }?.let { entity ->
-        remember(
-            entity.id,
-            entity.trackName,
-            entity.startedAtEpochMillis,
-            entity.category,
-            entity.color,
-            entity.visible,
-            screen,
-        ) {
+        remember(entity.id, entity.trackName, entity.startedAtEpochMillis, screen) {
             TrackActions(
                 onRename = { screen.renamingId = entity.id },
-                onCategorize = { screen.categorizingId = entity.id },
                 onShare = { scope.launch { context.shareTrack(entity, viewModel.fileToShare(entity)) } },
-                onHide = {
-                    viewModel.hide(entity.id)
-                    viewModel.focus(null)
-                },
-                onShow = if (entity.visible) null else ({ viewModel.show(entity.id) }),
                 onDelete = {
                     // Unfocus first so the sheet doesn't show a deleted row.
                     viewModel.focus(null)
@@ -662,25 +597,21 @@ fun MapScreen(
                         onCommit = { viewModel.commitDelete(entity.id) },
                     )
                 },
-                onTrim = { screen.startTrim(focusedTrack.profile.points.size) },
-                colorIndex = entity.color.ordinal,
-                onColor = { viewModel.setColor(entity.id, it) },
+                onFollow = {
+                    followRequest = entity.id
+                    requestFollow()
+                },
+                // Needs the location permission all the same: it runs as a recording.
+                onSimulate = {
+                    followRequest = null
+                    if (requestFollow.granted()) {
+                        recorder.start(followId = entity.id, simulate = true)
+                    } else {
+                        requestFollow()
+                    }
+                },
             )
         }
-    }
-
-    // Shared by the sheet and the side panel. Only the charted route's waypoints have a chart position.
-    val chartedFor: (Waypoint) -> TrackProfile? = { waypoint ->
-        if (isRecording) {
-            live?.takeIf { waypoint in liveWaypoints }
-        } else {
-            focusedTrack?.takeIf { waypoint in it.track.waypoints }?.profile
-        }
-    }
-    // From a pin tap, or the sheet's screen reader actions. A lambda, not a local fun: Compose keeps
-    // a `::` reference from the first composition, still writing the state of a track no longer focused.
-    val selectWaypoint: (Waypoint) -> Unit = { waypoint ->
-        screen.selectWaypoint(waypoint, chartedFor(waypoint)?.indexOf(waypoint.point)?.takeIf { it >= 0 })
     }
 
     val sheetBody: @Composable (SheetSubject, Dp, (Dp) -> Unit) -> Unit =
@@ -697,46 +628,24 @@ fun MapScreen(
                         maxHeight = maxHeight,
                         selectedIndex = screen.selectedIndex,
                         onSelectedIndexChange = { screen.selectedIndex = it },
-                        useTimeAxis = preferTimeAxis && focused.track.profile.hasTime,
-                        onAxisChange = { preferTimeAxis = it },
                         onPeekHeightChange = onPeekHeightChange,
                         // Closable without a drag, as the side panel is.
                         onClose = { viewModel.focus(null) },
                         actions = actions,
-                        onSelectWaypoint = selectWaypoint,
-                        trim = trimRange?.let { range ->
-                            TrimControls(
-                                range = range,
-                                moved = trimMarks?.moved == true,
-                                waypointsCut = cutWaypoints.size,
-                                onRangeChange = screen::setTrim,
-                                onCancel = screen::cancelTrim,
-                                onSave = {
-                                    val kept = screen.finishTrim()
-                                    if (kept != null && focusedTrack != null) viewModel.trim(focusedTrack.id, kept)
-                                },
-                            )
-                        },
                     )
                 }
                 // Idle while the side panel slides away after a stop.
                 SheetSubject.Recording -> (recording.value as? RecordingState.Active)?.let { active ->
                     RecordingSheet(
                         state = active,
-                        colorSlot = active.colorSlot,
-                        onColor = recorder::setColor,
                         profile = live,
                         maxHeight = maxHeight,
                         selectedIndex = screen.selectedIndex,
                         onSelectedIndexChange = { screen.selectedIndex = it },
-                        useTimeAxis = preferTimeAxis,
-                        onAxisChange = { preferTimeAxis = it },
                         onPeekHeightChange = onPeekHeightChange,
                         onPause = recorder::pause,
                         onResume = recorder::resume,
                         onStop = recorder::requestStop,
-                        onMarkWaypoint = recorder::markWaypoint,
-                        onAddWaypoint = recorder::addWaypoint,
                     )
                 }
             }
@@ -754,17 +663,7 @@ fun MapScreen(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
-                            when {
-                                state.all.isEmpty() -> stringResource(R.string.app_name)
-                                state.entities.isEmpty() -> stringResource(R.string.map_none_shown)
-                                else -> pluralStringResource(
-                                    R.plurals.map_shown,
-                                    state.entities.size,
-                                    state.entities.size,
-                                )
-                            },
-                        )
+                        Text(stringResource(R.string.app_name))
                     },
                     actions = {
                         IconButton(onClick = openList) {
@@ -820,7 +719,7 @@ fun MapScreen(
                     controller = mapController,
                     focusedTrackId = if (isRecording) LIVE_TRACK_ID else focusedTrack?.id,
                     selectedIndex = screen.selectedIndex,
-                    trim = trimMarks,
+                    trim = null,
                     markerColor = when {
                         isRecording -> liveColor
                         focusedTrack != null -> focusedColor
@@ -829,15 +728,15 @@ fun MapScreen(
                     showPuck = isRecording,
                     puckColor = liveColor,
                     position = position,
-                    // Only the focused track's and the recording's.
-                    trackWaypoints = focusedTrack?.track?.waypoints.orEmpty(),
-                    liveWaypoints = liveWaypoints,
-                    cutWaypoints = cutWaypoints,
+                    // Track draws no waypoints.
+                    trackWaypoints = emptyList(),
+                    liveWaypoints = emptyList(),
+                    cutWaypoints = emptySet(),
                     onSelect = screen::tapLine,
                     onSelectNothing = screen::tapNothing,
-                    onSelectWaypoint = selectWaypoint,
-                    followedWaypoint = screen.tappedWaypoint,
-                    onFollowedWaypointMove = { tappedWaypointAt.value = it },
+                    onSelectWaypoint = {},
+                    followedWaypoint = null,
+                    onFollowedWaypointMove = {},
                     contentPadding = canvasPadding,
                     frameTrackId = frameTrackId,
                     framePadding = framePadding,
@@ -863,16 +762,6 @@ fun MapScreen(
                     onCameraChange = { viewModel.lastCamera = it },
                     modifier = Modifier.fillMaxSize(),
                 )
-
-                screen.tappedWaypoint?.let { tapped ->
-                    // A saved track's only: a recording's are still being logged.
-                    val editable = focusedTrack?.track?.waypoints?.contains(tapped) == true
-                    WaypointTooltip(
-                        tapped,
-                        tipAt = { tappedWaypointAt.value },
-                        onEdit = { screen.editingWaypoint = tapped }.takeIf { editable },
-                    )
-                }
 
                 val hasRoutes = overlays.isNotEmpty() || liveOverlay != null
                 // Nothing to measure against without a basemap or route.
@@ -996,28 +885,6 @@ fun MapScreen(
         }
     }
 
-    screen.editingWaypoint?.let { waypoint ->
-        val track = focusedTrack ?: return@let
-        val index = track.track.waypoints.indexOf(waypoint)
-        if (index < 0) return@let
-        WaypointDialog(
-            number = index + 1,
-            initial = waypoint.name.orEmpty(),
-            onDismiss = { screen.editingWaypoint = null },
-            onConfirm = { name ->
-                screen.editingWaypoint = null
-                if (name.trim() != waypoint.name.orEmpty()) {
-                    viewModel.renameWaypoint(track.id, index, name) { currentScreen.waypointRenamed(it) }
-                }
-            },
-            onDelete = {
-                screen.editingWaypoint = null
-                screen.closeWaypoint()
-                viewModel.deleteWaypoint(track.id, index)
-            },
-        )
-    }
-
     // Only once loaded, which is what knows the name to offer.
     focusedRow?.takeIf { it.id == screen.renamingId }?.let { track ->
         TrackNameDialog(
@@ -1031,18 +898,6 @@ fun MapScreen(
             },
         )
     }
-    focusedRow?.takeIf { it.id == screen.categorizingId }?.let { track ->
-        val categories by viewModel.categories.collectAsStateWithLifecycle()
-        CategoryDialog(
-            initialCategory = track.category.orEmpty(),
-            categories = categories,
-            onDismiss = { screen.categorizingId = null },
-            onConfirm = { category ->
-                viewModel.setCategory(track.id, category)
-                screen.categorizingId = null
-            },
-        )
-    }
 }
 
 /** What the sheet or side panel is about. */
@@ -1051,9 +906,6 @@ private sealed interface SheetSubject {
 
     data object Recording : SheetSubject
 }
-
-/** The whole of a track being trimmed, dimmed under the part kept. */
-private const val TRIM_CUT_ID = Long.MIN_VALUE + 1
 
 private val MapEdgePadding = 24.dp
 

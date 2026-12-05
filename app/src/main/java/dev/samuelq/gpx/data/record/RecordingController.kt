@@ -3,6 +3,7 @@ package dev.samuelq.gpx.data.record
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
+import dev.samuelq.gpx.core.analysis.FollowStatus
 import dev.samuelq.gpx.core.model.TrackPoint
 import dev.samuelq.gpx.core.model.TrackPoints
 import dev.samuelq.gpx.core.model.Waypoint
@@ -35,6 +36,12 @@ sealed interface RecordingState {
         val locationOff: Boolean,
         /** The route palette slot it's drawn in and will be saved with. */
         val colorSlot: Int,
+        /** The saved track being followed, if any. */
+        val followId: Long? = null,
+        /** Where the recording stands along [followId]; null until the first fix. */
+        val follow: FollowStatus? = null,
+        /** Fixes replay the followed track instead of coming from the GPS. */
+        val simulated: Boolean = false,
     ) : RecordingState {
         /** Shared by the sheet and the notification, so they agree. */
         val status: RecordingStatus
@@ -100,7 +107,11 @@ class RecordingController(context: Context, private val locationSource: Location
     /** Not cached: location can be toggled at any time. */
     val isGpsEnabled: Boolean get() = locationSource.isGpsEnabled
 
-    fun start() = send(RecordingService.ACTION_START)
+    /** Following [followId] if given; [simulate] replays that track instead of reading the GPS. */
+    fun start(followId: Long? = null, simulate: Boolean = false) = send(RecordingService.ACTION_START) {
+        followId?.let { putExtra(RecordingService.EXTRA_FOLLOW, it) }
+        putExtra(RecordingService.EXTRA_SIMULATE, simulate && followId != null)
+    }
     fun pause() = send(RecordingService.ACTION_PAUSE)
     fun resume() = send(RecordingService.ACTION_RESUME)
 

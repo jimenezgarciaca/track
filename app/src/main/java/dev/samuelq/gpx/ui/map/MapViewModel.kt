@@ -16,6 +16,7 @@ import dev.samuelq.gpx.data.map.MapImportResult
 import dev.samuelq.gpx.data.map.MapStore
 import dev.samuelq.gpx.data.map.OfflineMap
 import dev.samuelq.gpx.data.record.RecordingController
+import dev.samuelq.gpx.data.record.RecordingState
 import dev.samuelq.gpx.data.settings.Settings
 import dev.samuelq.gpx.data.settings.SettingsRepository
 import dev.samuelq.gpx.data.track.LoadedTrack
@@ -25,7 +26,6 @@ import dev.samuelq.gpx.data.track.TrackLoadException
 import dev.samuelq.gpx.data.track.TrackRepository
 import dev.samuelq.gpx.data.track.title
 import dev.samuelq.gpx.di.appContainer
-import dev.samuelq.gpx.ui.library.sortedFor
 import dev.samuelq.gpx.ui.settings.message
 import dev.samuelq.gpx.ui.track.FocusedTrack
 import dev.samuelq.gpx.ui.track.TrackRef
@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.runningFold
@@ -57,9 +59,6 @@ import kotlinx.coroutines.sync.withPermit
 internal sealed interface MapMessage {
     /** Words alone, with nothing to act on. */
     class Say(@param:StringRes val text: Int) : MapMessage
-
-    /** Undone with [MapViewModel.show]. [name] is the track's, for the message. */
-    class Hidden(val id: Long, val name: String) : MapMessage
 
     /**
      * A change to [name]'s file, as [text] says with the name; undone with [MapViewModel.undoEdit],
@@ -79,7 +78,7 @@ internal sealed interface MapMessage {
     ) : MapMessage
 }
 
-/** Visible tracks, with their geometry once it has been read off disk. */
+/** The open track and the followed one, with their geometry once it has been read off disk. */
 internal data class MapUiState(
     /** In the list's order, reversed so its top is drawn last, on top. */
     val entities: List<TrackEntity> = emptyList(),
@@ -145,6 +144,12 @@ class MapViewModel(
     private var requested: TrackRef? = null
     private var focusJob: Job? = null
 
+    /** Only the open track is drawn, and the followed one while recording. */
+    private val openId = MutableStateFlow<Long?>(null)
+    private val followId = controller.state
+        .map { (it as? RecordingState.Active)?.followId }
+        .distinctUntilChanged()
+
     /**
      * The screen's state that outlives leaving it, as the map's composition doesn't survive
      * navigating away; see [rememberMapScreenState].
@@ -160,8 +165,8 @@ class MapViewModel(
     init {
         // `update` at every writer: a non-atomic read-modify-write lost renames during geometry loads.
         viewModelScope.launch {
-            combine(repository.tracks, settings.trackOrder) { all, order ->
-                all.filter(TrackEntity::visible).sortedFor(order).asReversed()
+            combine(repository.tracks, openId, followId) { all, open, followed ->
+                all.filter { it.id == open || it.id == followed }
             }.collect { entities ->
                 _state.update { it.copy(entities = entities, loading = true) }
                 loadMissing(entities)
@@ -169,20 +174,17 @@ class MapViewModel(
         }
         viewModelScope.launch {
             repository.tracks.collect { all ->
-                val before = _state.value.all
-                _state.update { it.copy(all = all) }
-                // Close the sheet if its track was deleted, or just hidden, elsewhere. A track opened
-                // while already hidden stays open, drawn until it closes.
+                    _state.update { it.copy(all = all) }
+                // Close the sheet if its track was deleted elsewhere.
                 val focusedId = (requested as? TrackRef.Saved)?.id ?: return@collect
-                val row = all.firstOrNull { it.id == focusedId }
-                val wasVisible = before.firstOrNull { it.id == focusedId }?.visible == true
-                if (row == null || (wasVisible && !row.visible)) focus(null)
+                if (all.none { it.id == focusedId }) focus(null)
             }
         }
     }
 
     /** Shows a track's detail, or clears it with null. A repeat for the same track doesn't reload. */
     fun focus(ref: TrackRef?) {
+        openId.value = (ref as? TrackRef.Saved)?.id
         if (ref == null) {
             requested = null
             focusJob?.cancel()
@@ -281,6 +283,7 @@ class MapViewModel(
                 onSuccess = FocusedTrack::Ready,
                 onFailure = {
                     requested = null
+                    openId.value = null
                     _messages.trySend(MapMessage.Say(it.toTrackMessageRes()))
                     FocusedTrack.None
                 },
@@ -313,20 +316,7 @@ class MapViewModel(
         }
     }
 
-    /** The caller drops focus too. */
-    fun hide(id: Long) {
-        val name = nameOf(id)
-        viewModelScope.launch {
-            repository.setVisible(id, false)
-            _messages.trySend(MapMessage.Hidden(id, name))
-        }
-    }
-
     private fun nameOf(id: Long): String = _state.value.entity(id)?.title.orEmpty()
-
-    fun show(id: Long) {
-        viewModelScope.launch { repository.setVisible(id, true) }
-    }
 
     /** Undoable until [commitDelete]; see [TrackRepository.deleteLater]. */
     fun delete(id: Long) = repository.deleteLater(listOf(id))

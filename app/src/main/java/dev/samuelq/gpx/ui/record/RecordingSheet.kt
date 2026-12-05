@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.samuelq.gpx.R
+import dev.samuelq.gpx.core.analysis.FollowStatus
 import dev.samuelq.gpx.core.analysis.TrackProfile
 import dev.samuelq.gpx.data.record.RecordingState
 import dev.samuelq.gpx.data.record.RecordingStatus
@@ -50,34 +51,24 @@ import dev.samuelq.gpx.ui.EdgePadding
 import dev.samuelq.gpx.ui.format.Formatters
 import dev.samuelq.gpx.ui.format.LocalFormatters
 import dev.samuelq.gpx.ui.format.spokenDuration
-import dev.samuelq.gpx.ui.track.ColorDot
 import dev.samuelq.gpx.ui.track.ProfileSheet
 import dev.samuelq.gpx.ui.track.Stat
 import dev.samuelq.gpx.ui.track.StatRow
 import dev.samuelq.gpx.ui.track.distanceAndElapsed
 
-/** The live recording in the sheet: status, numbers and controls in the peek, charts below. */
+/** The live recording in the sheet: status, numbers and controls in the peek, elevation below. */
 @Composable
 fun RecordingSheet(
     state: RecordingState.Active,
-    /** The slot it's drawn in and will be saved with. */
-    colorSlot: Int,
-    onColor: (Int) -> Unit,
-    /** Null until the recording has moved; the sheet shows empty charts meanwhile. */
+    /** Null until the recording has moved; the sheet shows an empty chart meanwhile. */
     profile: TrackProfile?,
     maxHeight: Dp,
     selectedIndex: Int?,
     onSelectedIndexChange: (Int?) -> Unit,
-    useTimeAxis: Boolean,
-    onAxisChange: (Boolean) -> Unit,
     onPeekHeightChange: (Dp) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
-    /** As the waypoint dialog opens, fixing where the waypoint goes. */
-    onMarkWaypoint: () -> Unit,
-    /** [name] may be blank. */
-    onAddWaypoint: (name: String) -> Unit,
 ) {
     ProfileSheet(
         profile = profile,
@@ -87,12 +78,10 @@ fun RecordingSheet(
         // The map's line can run ahead of a stale profile.
         selectedIndex = selectedIndex?.takeIf { it < (profile?.points?.size ?: 0) },
         onSelectedIndexChange = onSelectedIndexChange,
-        useTimeAxis = useTimeAxis,
-        onAxisChange = onAxisChange,
         onPeekHeightChange = onPeekHeightChange,
         pointCount = state.pointCount,
     ) {
-        RecordingHeader(state, colorSlot, onColor, onPause, onResume, onStop, onMarkWaypoint, onAddWaypoint)
+        RecordingHeader(state, onPause, onResume, onStop)
     }
 }
 
@@ -100,16 +89,11 @@ fun RecordingSheet(
 @Composable
 private fun RecordingHeader(
     state: RecordingState.Active,
-    colorSlot: Int,
-    onColor: (Int) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
-    onMarkWaypoint: () -> Unit,
-    onAddWaypoint: (name: String) -> Unit,
 ) {
     val formatters = LocalFormatters.current
-    var addingWaypoint by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -136,28 +120,23 @@ private fun RecordingHeader(
         } else {
             status
         }
-        val waypointCount = state.waypoints.size.takeIf { it > 0 }
-            ?.let { pluralStringResource(R.plurals.record_waypoints_logged, it, it) }
+        val simulated = stringResource(R.string.follow_simulated).takeIf { state.simulated }
 
-        // Like a track's title: what's happening, then the numbers, then controls.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Where a track's sheet has it, so stopping doesn't move it.
-            ColorDot(colorSlot, onColor)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = listOfNotNull(status, waypointCount).joinToString(Formatters.SEPARATOR),
-                modifier = Modifier.semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    contentDescription = listOfNotNull(spokenStatus, waypointCount).joinToString(", ")
-                },
-                style = MaterialTheme.typography.titleMedium,
-                color = if ((poorSignal != null && waiting) || state.status == RecordingStatus.LOCATION_OFF) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        }
+        Text(
+            text = listOfNotNull(status, simulated).joinToString(Formatters.SEPARATOR),
+            modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = listOfNotNull(spokenStatus, simulated).joinToString(", ")
+            },
+            style = MaterialTheme.typography.titleMedium,
+            color = if ((poorSignal != null && waiting) || state.status == RecordingStatus.LOCATION_OFF) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+
+        if (state.followId != null) FollowLine(state.follow)
 
         val speedLabel = stringResource(R.string.chart_speed)
         StatRow(
@@ -168,26 +147,12 @@ private fun RecordingHeader(
             ),
         )
 
-        // Weighted outlined < tonal < filled. Wraps, not clips, at large font scales.
+        // Wraps, not clips, at large font scales.
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Apart from pause and stop: it marks the recording rather than controlling it.
-            // Disabled, not hidden, before the first fix so the layout doesn't shift.
-            OutlinedButton(
-                onClick = {
-                    onMarkWaypoint()
-                    addingWaypoint = true
-                },
-                enabled = state.lastPoint != null,
-            ) {
-                Text(stringResource(R.string.record_add_waypoint))
-            }
-
-            Spacer(Modifier.weight(1f))
-
             // Icon only, so flipping between the two can't change its width.
             FilledTonalIconButton(onClick = if (state.paused) onResume else onPause) {
                 Icon(
@@ -201,57 +166,41 @@ private fun RecordingHeader(
             Button(onClick = onStop) { Text(stringResource(R.string.record_stop)) }
         }
     }
-
-    if (addingWaypoint) {
-        WaypointDialog(
-            number = state.waypoints.size + 1,
-            onDismiss = { addingWaypoint = false },
-            onConfirm = {
-                addingWaypoint = false
-                onAddWaypoint(it)
-            },
-        )
-    }
 }
 
-/** A waypoint's note: new while recording, else [initial] to edit, with [onDelete] if it can go. */
+/** What's left of the followed track, and any warning, which is announced as it comes. */
 @Composable
-internal fun WaypointDialog(
-    number: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (name: String) -> Unit,
-    initial: String = "",
-    onDelete: (() -> Unit)? = null,
-) {
-    var name by remember { mutableStateOf(TextFieldValue(initial, selection = TextRange(0, initial.length))) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { DialogTitle(stringResource(R.string.record_waypoint_title, number)) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.record_waypoint_label)) },
-                modifier = Modifier.focusRequester(focusRequester),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name.text) }) {
-                Text(stringResource(R.string.action_done))
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                onDelete?.let {
-                    TextButton(onClick = it) {
-                        Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-            }
-        },
-    )
+private fun FollowLine(follow: FollowStatus?) {
+    val formatters = LocalFormatters.current
+    val remaining = follow?.let { stringResource(R.string.follow_remaining, formatters.distance(it.remainingMeters)) }
+        ?: stringResource(R.string.follow_waiting)
+    val warning = when {
+        follow == null -> null
+        follow.offRoute -> stringResource(
+            R.string.follow_off_route,
+            formatters.meters(follow.offRouteMeters ?: 0.0),
+        )
+        follow.wrongWay -> stringResource(R.string.follow_wrong_way_alert)
+        follow.arrived -> stringResource(R.string.follow_arrived)
+        else -> null
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = remaining,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    warning?.let {
+        Text(
+            text = it,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (follow != null && follow.arrived && !follow.offRoute && !follow.wrongWay) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.error
+            },
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        )
+    }
 }

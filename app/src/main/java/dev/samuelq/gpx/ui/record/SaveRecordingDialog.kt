@@ -140,9 +140,8 @@ private fun SaveRecordingDialog(
 ) {
     // Optional, so not auto-focused: a keyboard would hide the map.
     var name by remember { mutableStateOf("") }
-    // Typed, else the default, which may arrive after the dialog opens.
-    var category by remember { mutableStateOf<String?>(null) }
-    val label = { TrackLabel(name, category ?: categories.default) }
+    // No categories in Track.
+    val label = { TrackLabel(name, "") }
 
     AlertDialog(
         onDismissRequest = { onDismiss?.invoke() },
@@ -161,14 +160,8 @@ private fun SaveRecordingDialog(
                     onValueChange = { name = it },
                     singleLine = true,
                     label = { Text(stringResource(R.string.library_rename_label)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                CategoryField(
-                    initial = categories.default,
-                    onChange = { category = it },
-                    suggestions = categories.all,
                 )
             }
         },

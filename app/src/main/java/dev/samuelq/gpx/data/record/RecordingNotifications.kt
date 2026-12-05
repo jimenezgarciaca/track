@@ -29,6 +29,8 @@ internal class NotificationContent(
     val distanceMeters: Double,
     val totalSeconds: Double,
     val units: UnitSystem,
+    /** Left of a followed track, if following. */
+    val remainingMeters: Double? = null,
 )
 
 private const val CHANNEL_ID = "recording"
@@ -52,7 +54,7 @@ internal class RecordingNotifications(private val service: Service) {
     private var shown: Shown? = null
 
     /** What a notification says, beyond the chronometer's own ticking. */
-    private data class Shown(val status: RecordingStatus, val timing: Boolean, val text: String)
+    private data class Shown(val status: RecordingStatus, val timing: Boolean, val text: String, val sub: String?)
 
     /** False if the system refused: location permission gone, or started from the background. */
     fun startForeground(content: NotificationContent): Boolean {
@@ -75,7 +77,9 @@ internal class RecordingNotifications(private val service: Service) {
         val last = shown
         val next = shownOf(content)
         if (next == last) return
-        if (last != null && last.copy(text = next.text) == next && now - notifiedAt < MIN_INTERVAL_MILLIS) return
+        if (last != null && last.copy(text = next.text, sub = next.sub) == next && now - notifiedAt < MIN_INTERVAL_MILLIS) {
+            return
+        }
         service.getSystemService<NotificationManager>()?.notify(NOTIFICATION_ID, build(content))
     }
 
@@ -91,7 +95,7 @@ internal class RecordingNotifications(private val service: Service) {
                 content.totalSeconds,
             )}"
         }
-        return Shown(content.status, content.timing, text)
+        return Shown(content.status, content.timing, text, remainingText(content))
     }
 
     private fun build(content: NotificationContent): Notification {
@@ -124,6 +128,7 @@ internal class RecordingNotifications(private val service: Service) {
                 ),
             )
             .setContentText(text)
+            .setSubText(remainingText(content))
             .setUsesChronometer(content.timing)
             .setShowWhen(content.timing)
             .setWhen(System.currentTimeMillis() - (content.totalSeconds * 1000).toLong())
@@ -142,6 +147,10 @@ internal class RecordingNotifications(private val service: Service) {
             // Opens the app to ask save or discard, rather than stopping unasked.
             .addAction(0, service.getString(R.string.record_stop), activity(MainActivity.ACTION_REQUEST_STOP))
             .build()
+    }
+
+    private fun remainingText(content: NotificationContent): String? = content.remainingMeters?.let {
+        service.getString(R.string.follow_remaining, Formatters(content.units).distance(it))
     }
 
     /** Single-top, so it reaches a running app through onNewIntent. */

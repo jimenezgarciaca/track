@@ -20,22 +20,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.samuelq.gpx.R
 
-/**
- * [onHide] only where hiding closes something, and [onShow] in its place for a hidden track drawn
- * only while open. [trackTitle] names the button in a list of them.
- */
+/** [trackTitle] names the button in a list of them. */
 @Composable
 fun TrackMenu(
     onRename: () -> Unit,
-    onCategorize: () -> Unit,
     onShare: () -> Unit,
-    onHide: (() -> Unit)?,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     trackTitle: String? = null,
-    /** On the map only, where the charts to trim against are. */
-    onTrim: (() -> Unit)? = null,
-    onShow: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
 
@@ -64,12 +56,7 @@ fun TrackMenu(
         // Composed only when open; per-row menu setup adds up in a list.
         if (open) {
             DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
-                // The map's own first, apart from what the list's menu has too.
-                onShow?.let { Item(R.string.track_keep_shown, it) } ?: onHide?.let { Item(R.string.track_hide, it) }
-                onTrim?.let { Item(R.string.track_trim, it) }
-                if (onShow != null || onHide != null || onTrim != null) HorizontalDivider()
                 Item(R.string.action_rename, onRename)
-                Item(R.string.action_categorize, onCategorize)
                 Item(R.string.library_share, onShare)
                 HorizontalDivider()
                 Item(R.string.action_delete, onDelete, error = true)

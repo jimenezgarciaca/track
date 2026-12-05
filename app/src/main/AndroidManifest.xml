@@ -9,12 +9,15 @@
         ACCESS_COARSE_LOCATION  a fine request is ignored without it; recording
                                 refuses an approximate-only grant.
         POST_NOTIFICATIONS      optional; recording works if refused.
+      Following a track:
+        VIBRATE                 buzzes when the route is left, walked backwards or finished.
     -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- CheckNoNetworkPermissions fails the build if a dependency merges one in. -->
 

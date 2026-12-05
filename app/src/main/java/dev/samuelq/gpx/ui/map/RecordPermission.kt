@@ -85,7 +85,8 @@ internal class LocationRequest(
     val use: LocationUse,
     private val ask: () -> Unit,
     private val start: () -> Unit,
-    private val granted: () -> Boolean,
+    /** Precise location is already granted. */
+    val granted: () -> Boolean,
 ) : () -> Unit {
     var explaining by mutableStateOf(false)
         private set

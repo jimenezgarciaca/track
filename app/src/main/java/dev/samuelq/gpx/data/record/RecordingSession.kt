@@ -1,6 +1,7 @@
 package dev.samuelq.gpx.data.record
 
 import dev.samuelq.gpx.core.analysis.FixFilter
+import dev.samuelq.gpx.core.analysis.RouteFollower
 import dev.samuelq.gpx.core.analysis.SpeedWindow
 import dev.samuelq.gpx.core.analysis.TrackAnalyzer
 import dev.samuelq.gpx.core.analysis.haversineMeters
@@ -55,6 +56,13 @@ internal class RecordingSession(private val clock: () -> Long) {
 
     /** Set by the service as the provider goes and comes back. */
     var locationOff = false
+
+    /** The followed track's id and matcher, if following. */
+    var followId: Long? = null
+    var follower: RouteFollower? = null
+
+    /** Fixes come from [simulatedFixes] rather than the GPS. */
+    var simulated = false
 
     /** Stop was asked for; fixes wait on the answer. */
     private val held: Boolean get() = heldAt != null
@@ -205,6 +213,9 @@ internal class RecordingSession(private val clock: () -> Long) {
         waypoints = waypoints.toList(),
         locationOff = locationOff,
         colorSlot = colorSlot,
+        followId = followId,
+        follow = follower?.status,
+        simulated = simulated,
     )
 
     private companion object {

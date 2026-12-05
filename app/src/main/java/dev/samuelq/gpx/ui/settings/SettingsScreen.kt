@@ -119,7 +119,6 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenLibraries: () -> Unit,
-    onOpenTrackColors: () -> Unit,
     /** Back to the map, framing the file named. */
     onShowMap: (String) -> Unit,
     /** Opens the map file picker on arrival. */
@@ -254,66 +253,6 @@ fun SettingsScreen(
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            SectionHeading(stringResource(R.string.settings_section_display))
-            SwitchRow(
-                title = stringResource(R.string.settings_turn_to_heading),
-                checked = settings.turnToHeading,
-                onCheckedChange = viewModel::setTurnToHeading,
-            )
-            Setting(
-                title = stringResource(R.string.settings_units),
-                explanation = stringResource(R.string.settings_units_explanation),
-            ) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    UnitSystem.entries.forEachIndexed { index, system ->
-                        SegmentedButton(
-                            selected = settings.units == system,
-                            onClick = { viewModel.setUnits(system) },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = UnitSystem.entries.size,
-                            ),
-                        ) {
-                            Text(
-                                stringResource(
-                                    when (system) {
-                                        UnitSystem.METRIC -> R.string.settings_units_metric
-                                        UnitSystem.IMPERIAL -> R.string.settings_units_imperial
-                                    },
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
-            Setting(stringResource(R.string.settings_theme)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    AppTheme.entries.forEachIndexed { index, theme ->
-                        SegmentedButton(
-                            selected = settings.theme == theme,
-                            onClick = { viewModel.setTheme(theme) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = AppTheme.entries.size),
-                        ) {
-                            Text(
-                                stringResource(
-                                    when (theme) {
-                                        AppTheme.SYSTEM -> R.string.settings_theme_system
-                                        AppTheme.LIGHT -> R.string.settings_theme_light
-                                        AppTheme.DARK -> R.string.settings_theme_dark
-                                    },
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
-            PageRow(
-                title = stringResource(R.string.settings_track_colors),
-                explanation = stringResource(R.string.track_colors_explanation),
-                onClick = onOpenTrackColors,
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionHeading(stringResource(R.string.settings_section_about))
 
             AppHeader(onOpenCommit = { openUrl(COMMIT_URL + it) })
@@ -321,7 +260,6 @@ fun SettingsScreen(
                 listOf(
                     stringResource(R.string.settings_about_source) to REPO_URL,
                     stringResource(R.string.settings_about_licence) to LICENCE_URL,
-                    stringResource(R.string.settings_about_issues) to ISSUES_URL,
                 ),
                 onClick = ::openUrl,
             )
@@ -332,8 +270,7 @@ fun SettingsScreen(
 
 private const val REPO_URL = "https://github.com/jimenezgarciaca/track"
 private const val COMMIT_URL = "$REPO_URL/commits/"
-private const val LICENCE_URL = "$REPO_URL/blob/master/LICENSE"
-private const val ISSUES_URL = "$REPO_URL/issues"
+private const val LICENCE_URL = "$REPO_URL/blob/main/LICENSE"
 
 @Composable
 private fun linkStyles() = TextLinkStyles(

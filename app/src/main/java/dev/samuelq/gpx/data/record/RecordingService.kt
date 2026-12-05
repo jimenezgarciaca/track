@@ -8,6 +8,8 @@ import android.util.Log
 import androidx.annotation.StringRes
 import dev.samuelq.gpx.GpxApplication
 import dev.samuelq.gpx.R
+import dev.samuelq.gpx.core.analysis.FixFilter
+import dev.samuelq.gpx.core.analysis.RouteFollower
 import dev.samuelq.gpx.core.analysis.TrackAnalyzer
 import dev.samuelq.gpx.core.model.TrackPoint
 import dev.samuelq.gpx.core.model.TrackPoints
@@ -51,6 +53,14 @@ class RecordingService : Service() {
 
     private val notifications = RecordingNotifications(this)
 
+    private val alerts by lazy { FollowAlerts(this) }
+
+    /** The followed track's id, so a recording resumed after a crash follows it again. */
+    private val followMemory by lazy { getSharedPreferences(FOLLOW_FILE, MODE_PRIVATE) }
+
+    /** The track [simulatedFixes] replays, while simulating. */
+    private var simulatedRoute: TrackPoints? = null
+
     /** Non-null while paused too, so a START then can't reopen the WAL over the recording. */
     private var session: RecordingSession? = null
     private var collection: Job? = null
@@ -89,7 +99,11 @@ class RecordingService : Service() {
         scope.launch {
             commands.withLock {
                 when (action) {
-                    ACTION_START -> start(resume = intent.getStringExtra(EXTRA_RESUME))
+                    ACTION_START -> start(
+                        resume = intent.getStringExtra(EXTRA_RESUME),
+                        followId = intent.getLongExtra(EXTRA_FOLLOW, -1L).takeIf { it >= 0 },
+                        simulate = intent.getBooleanExtra(EXTRA_SIMULATE, false),
+                    )
                     ACTION_PAUSE -> pause()
                     ACTION_RESUME -> resume()
                     ACTION_HOLD -> hold()
@@ -108,8 +122,11 @@ class RecordingService : Service() {
         return START_STICKY
     }
 
-    /** [resume] names a claimed log to carry on rather than starting afresh. */
-    private suspend fun start(resume: String?) {
+    /**
+     * [resume] names a claimed log to carry on rather than starting afresh. [followId] is a saved
+     * track to follow; a resumed log follows what it followed before. [simulate] replays it.
+     */
+    private suspend fun start(resume: String?, followId: Long? = null, simulate: Boolean = false) {
         if (session != null) return
         session = RecordingSession(clock = SystemClock::elapsedRealtime)
 
@@ -121,7 +138,7 @@ class RecordingService : Service() {
 
         val source = container.locationSource
         // With location off, requestLocationUpdates succeeds but never calls back.
-        if (!source.isGpsEnabled) {
+        if (!simulate && !source.isGpsEnabled) {
             abandon(R.string.record_location_off)
             return
         }
@@ -161,14 +178,35 @@ class RecordingService : Service() {
         val color = resumed?.track?.displayColor?.let(RouteColor::ofGarmin) ?: container.trackRepository.nextColor()
         setColor(color.ordinal)
 
+        startFollowing(followId ?: if (resumed != null) followMemory.getLong(KEY_FOLLOW, -1L).takeIf { it >= 0 } else null, simulate)
+
         publish()
         startTicker()
         collectFixes(source)
     }
 
+    /** Loads the track to follow; without one, or if it can't be read, it's a plain recording. */
+    private suspend fun startFollowing(followId: Long?, simulate: Boolean) {
+        val session = session ?: return
+        val route = followId?.let { container.trackRepository.geometry(it).getOrNull()?.track?.points }
+            ?.takeIf { it.size > 0 }
+        if (followId == null || route == null) {
+            followMemory.edit().remove(KEY_FOLLOW).apply()
+            return
+        }
+        session.followId = followId
+        session.follower = RouteFollower(route)
+        // A resumed recording reads the GPS: replays are for trying following out.
+        if (simulate) {
+            session.simulated = true
+            simulatedRoute = route
+        }
+        followMemory.edit().putLong(KEY_FOLLOW, followId).apply()
+    }
+
     private fun collectFixes(source: LocationSource) {
-        collection = source
-            .fixes(onAvailable = ::onLocationAvailable)
+        val fixes = simulatedRoute?.let(::simulatedFixes) ?: source.fixes(onAvailable = ::onLocationAvailable)
+        collection = fixes
             .onEach(::onFix)
             .launchIn(scope)
     }
@@ -192,6 +230,9 @@ class RecordingService : Service() {
 
     private fun finish() {
         session = null
+        simulatedRoute = null
+        alerts.clear()
+        followMemory.edit().remove(KEY_FOLLOW).apply()
         ticker?.cancel()
         ticker = null
         controller.update(RecordingState.Idle)
@@ -213,6 +254,9 @@ class RecordingService : Service() {
 
     private fun onFix(fix: TrackPoint) {
         val session = session ?: return
+        // From the fix itself, not the filtered point, so standing still still updates it.
+        session.follower?.takeIf { !session.paused && (fix.accuracyMeters ?: 0.0) <= FixFilter.MAX_ACCURACY_METERS }
+            ?.let { alerts.update(it.update(fix.latitude, fix.longitude)) }
         session.onFix(fix)?.let { point ->
             wal?.append(point)
             notifications.update(notificationContent())
@@ -285,7 +329,7 @@ class RecordingService : Service() {
 
         val source = container.locationSource
         // Stay paused and say so rather than resuming into silence.
-        if (!source.isGpsEnabled) {
+        if (!session.simulated && !source.isGpsEnabled) {
             controller.emit(RecordingEvent.Failed(R.string.record_location_off))
             return
         }
@@ -363,6 +407,7 @@ class RecordingService : Service() {
         distanceMeters = session?.distanceMeters ?: 0.0,
         totalSeconds = session?.totalSeconds ?: 0.0,
         units = container.settingsRepository.settings.value.units,
+        remainingMeters = session?.follower?.status?.remainingMeters,
     )
 
     override fun onDestroy() {
@@ -390,6 +435,11 @@ class RecordingService : Service() {
         internal const val EXTRA_WAYPOINT_NAME = "waypoint_name"
         internal const val EXTRA_COLOR = "color"
         internal const val EXTRA_RESUME = "resume"
+        internal const val EXTRA_FOLLOW = "follow"
+        internal const val EXTRA_SIMULATE = "simulate"
+
+        private const val FOLLOW_FILE = "follow"
+        private const val KEY_FOLLOW = "track_id"
 
         private const val TAG = "RecordingService"
 

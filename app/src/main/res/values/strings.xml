@@ -1,364 +1,361 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="action_app_info">App info</string>
-    <string name="action_back">Back</string>
-    <string name="action_cancel">Cancel</string>
-    <string name="action_categorize">Categorize</string>
-    <string name="action_continue">Continue</string>
-    <string name="action_delete">Delete</string>
-    <string name="action_done">Done</string>
-    <string name="action_export">Export</string>
+    <string name="action_app_info">Información de la app</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_categorize">Categoría</string>
+    <string name="action_continue">Continuar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_done">Hecho</string>
+    <string name="action_export">Exportar</string>
     <!-- Spoken only; names a row's menu button. %1$s is a track or map name. -->
-    <string name="action_manage_named">Manage %1$s</string>
-    <string name="action_not_now">Not now</string>
-    <string name="action_rename">Rename</string>
-    <string name="action_save">Save</string>
-    <string name="action_undo">Undo</string>
+    <string name="action_manage_named">Opciones de %1$s</string>
+    <string name="action_not_now">Ahora no</string>
+    <string name="action_rename">Cambiar nombre</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_undo">Deshacer</string>
 
     <string name="app_name">Track</string>
 
-    <string name="axis_distance">Distance</string>
-    <string name="axis_time">Time</string>
+    <string name="axis_distance">Distancia</string>
+    <string name="axis_time">Tiempo</string>
 
-    <string name="chart_elevation">Elevation</string>
-    <string name="chart_elevation_empty">This track has no elevation data.</string>
-    <string name="chart_speed_empty">This track has no timestamps.</string>
-    <string name="chart_no_point">No point selected</string>
+    <string name="chart_elevation">Altitud</string>
+    <string name="chart_elevation_empty">Esta ruta no tiene datos de altitud.</string>
+    <string name="chart_speed_empty">Esta ruta no tiene horas.</string>
+    <string name="chart_no_point">Ningún punto seleccionado</string>
     <string name="chart_point">%1$s, %2$s</string>
     <!-- A chart point's distance into the track, then the time since its start. -->
     <string name="chart_position_elapsed">%1$s · %2$s</string>
-    <string name="chart_speed">Speed</string>
+    <string name="chart_speed">Velocidad</string>
     <!-- Spoken for a chart: its title and range, then the point it's on. -->
-    <string name="chart_summary">%1$s chart, %2$s to %3$s</string>
+    <string name="chart_summary">Gráfica de %1$s, de %2$s a %3$s</string>
     <!-- The summary, then its gaps. -->
     <string name="chart_summary_gaps">%1$s, %2$s</string>
     <!-- %2$s is the gaps' total length, in words. -->
     <plurals name="chart_gaps">
-        <item quantity="one">%1$d gap of %2$s</item>
-        <item quantity="other">%1$d gaps, %2$s in all</item>
+        <item quantity="one">%1$d hueco de %2$s</item>
+        <item quantity="other">%1$d huecos, %2$s en total</item>
     </plurals>
-    <!-- Not "Paused": a break is equally signal loss or an analyser cut, and naming one
-         asserts a cause the app took care not to infer. -->
-    <string name="chart_waiting">No movement yet</string>
-    <string name="chart_zoom_reset">Show whole track</string>
+    <string name="chart_waiting">Aún sin movimiento</string>
+    <string name="chart_zoom_reset">Ver la ruta entera</string>
 
-    <string name="color_blue">Blue</string>
-    <string name="color_cyan">Cyan</string>
-    <string name="color_green">Green</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_cyan">Cian</string>
+    <string name="color_green">Verde</string>
     <string name="color_magenta">Magenta</string>
-    <string name="color_red">Red</string>
-    <string name="color_yellow">Yellow</string>
+    <string name="color_red">Rojo</string>
+    <string name="color_yellow">Amarillo</string>
 
     <!-- %1$s is a track or map name. -->
-    <string name="deleted_named">Deleted “%1$s”.</string>
+    <string name="deleted_named">Eliminado “%1$s”.</string>
 
-    <!-- Files opened or shared from other apps, tracks and maps together; tracks alone say library_imported_all. -->
+    <!-- Files opened or shared from other apps, tracks and maps together. -->
     <plurals name="incoming_imported_all">
-        <item quantity="one">Imported %1$d file.</item>
-        <item quantity="other">Imported %1$d files.</item>
+        <item quantity="one">Importado %1$d archivo.</item>
+        <item quantity="other">Importados %1$d archivos.</item>
     </plurals>
-    <string name="incoming_track_duplicate">Track already imported.</string>
-    <!-- Neither GPX nor a map; library imports, GPX only, say track_error_invalid. -->
-    <string name="incoming_unsupported">This file isn\'t a GPX track or a map.</string>
+    <string name="incoming_track_duplicate">Esa ruta ya estaba importada.</string>
+    <string name="incoming_unsupported">Este archivo no es una ruta GPX ni un mapa.</string>
 
-    <string name="library_categorize_failed">Couldn\'t change the category.</string>
-    <string name="library_clear_selection">Clear selection</string>
+    <string name="library_categorize_failed">No se pudo cambiar la categoría.</string>
+    <string name="library_clear_selection">Quitar selección</string>
     <string name="library_color">Color: %1$s</string>
-    <string name="library_color_change">Change color</string>
-    <string name="library_color_edit">Edit colors</string>
+    <string name="library_color_change">Cambiar color</string>
+    <string name="library_color_edit">Editar colores</string>
     <plurals name="library_deleted">
-        <item quantity="one">Deleted %d track.</item>
-        <item quantity="other">Deleted %d tracks.</item>
+        <item quantity="one">Eliminada %d ruta.</item>
+        <item quantity="other">Eliminadas %d rutas.</item>
     </plurals>
-    <!-- Not "files are read only when you pick them": import keeps a copy. -->
-    <string name="library_empty_body">Record one, or import a .gpx file into this app\'s storage.</string>
-    <string name="library_empty_title">No tracks yet</string>
-    <string name="library_export_failed">Couldn\'t export to that folder.</string>
+    <string name="library_empty_body">Graba una o importa un archivo .gpx.</string>
+    <string name="library_empty_title">Aún no hay rutas</string>
+    <string name="library_export_failed">No se pudo exportar a esa carpeta.</string>
     <plurals name="library_exported_all">
-        <item quantity="one">Exported %1$d track.</item>
-        <item quantity="other">Exported %1$d tracks.</item>
+        <item quantity="one">Exportada %1$d ruta.</item>
+        <item quantity="other">Exportadas %1$d rutas.</item>
     </plurals>
     <plurals name="library_exported_some">
-        <item quantity="one">Exported %1$d of %2$d track. The rest couldn\'t be written there.</item>
-        <item quantity="other">Exported %1$d of %2$d tracks. The rest couldn\'t be written there.</item>
+        <item quantity="one">Exportada %1$d de %2$d ruta. El resto no se pudo escribir.</item>
+        <item quantity="other">Exportadas %1$d de %2$d rutas. El resto no se pudo escribir.</item>
     </plurals>
-    <string name="library_filter_area">In this area</string>
-    <string name="library_filter_empty">Nothing matches these filters.</string>
-    <string name="library_filter_shown">Shown</string>
+    <string name="library_filter_area">En esta zona</string>
+    <string name="library_filter_empty">Nada coincide con estos filtros.</string>
+    <string name="library_filter_shown">Visibles</string>
     <plurals name="library_hidden">
-        <item quantity="one">Hid %d track.</item>
-        <item quantity="other">Hid %d tracks.</item>
+        <item quantity="one">Ocultada %d ruta.</item>
+        <item quantity="other">Ocultadas %d rutas.</item>
     </plurals>
-    <string name="library_hide_selected">Hide on map</string>
-    <string name="library_import">Import track</string>
-    <string name="library_import_failed">Couldn\'t import that file.</string>
-    <string name="library_import_none">Couldn\'t import those files.</string>
+    <string name="library_hide_selected">Ocultar en el mapa</string>
+    <string name="library_import">Importar ruta</string>
+    <string name="library_import_failed">No se pudo importar ese archivo.</string>
+    <string name="library_import_none">No se pudo importar ninguno de esos archivos.</string>
     <plurals name="library_imported_all">
-        <item quantity="one">Imported %1$d track.</item>
-        <item quantity="other">Imported %1$d tracks.</item>
+        <item quantity="one">Importada %1$d ruta.</item>
+        <item quantity="other">Importadas %1$d rutas.</item>
     </plurals>
-    <!-- Only for two or more files, some imported; otherwise library_import_failed or _none. -->
-    <string name="library_imported_some" tools:ignore="PluralsCandidate">Imported %1$d of %2$d files. The rest couldn\'t be imported.</string>
-    <string name="library_more">More options</string>
-    <string name="library_open_on_map">Open on map</string>
-    <string name="library_rename_failed">Couldn\'t rename that track.</string>
-    <string name="library_rename_label">Track name (optional)</string>
-    <string name="library_rename_label_required">Track name</string>
-    <string name="library_search">Search tracks</string>
-    <string name="library_search_clear">Clear search</string>
-    <string name="library_search_close">Close search</string>
-    <string name="library_search_empty">Nothing matches “%1$s”.</string>
+    <!-- Only for two or more files, some imported. -->
+    <string name="library_imported_some" tools:ignore="PluralsCandidate">Importados %1$d de %2$d archivos. El resto no se pudo importar.</string>
+    <string name="library_more">Más opciones</string>
+    <string name="library_open_on_map">Abrir en el mapa</string>
+    <string name="library_rename_failed">No se pudo cambiar el nombre.</string>
+    <string name="library_rename_label">Nombre de la ruta (opcional)</string>
+    <string name="library_rename_label_required">Nombre de la ruta</string>
+    <string name="library_search">Buscar rutas</string>
+    <string name="library_search_clear">Borrar búsqueda</string>
+    <string name="library_search_close">Cerrar búsqueda</string>
+    <string name="library_search_empty">Nada coincide con “%1$s”.</string>
     <plurals name="library_search_found">
-        <item quantity="one">%d track found</item>
-        <item quantity="other">%d tracks found</item>
+        <item quantity="one">%d ruta encontrada</item>
+        <item quantity="other">%d rutas encontradas</item>
     </plurals>
-    <!-- Spoken only. -->
-    <string name="library_select">Select</string>
-    <string name="library_select_all">Select all</string>
+    <string name="library_select">Seleccionar</string>
+    <string name="library_select_all">Seleccionar todo</string>
     <plurals name="library_selected">
-        <item quantity="one">%d selected</item>
-        <item quantity="other">%d selected</item>
+        <item quantity="one">%d seleccionada</item>
+        <item quantity="other">%d seleccionadas</item>
     </plurals>
-    <string name="library_share">Share</string>
-    <!-- Of the selected tracks: "this" for one, "these" for more. -->
+    <string name="library_share">Compartir</string>
     <plurals name="library_show_only_selected">
-        <item quantity="one">Show only this</item>
-        <item quantity="other">Show only these</item>
+        <item quantity="one">Mostrar solo esta</item>
+        <item quantity="other">Mostrar solo estas</item>
     </plurals>
-    <string name="library_show_selected">Show on map</string>
+    <string name="library_show_selected">Mostrar en el mapa</string>
     <plurals name="library_shown">
-        <item quantity="one">Showed %d track.</item>
-        <item quantity="other">Showed %d tracks.</item>
+        <item quantity="one">Mostrada %d ruta.</item>
+        <item quantity="other">Mostradas %d rutas.</item>
     </plurals>
-    <string name="library_shown_named">Showed “%1$s”.</string>
+    <string name="library_shown_named">Mostrada “%1$s”.</string>
     <plurals name="library_shown_only">
-        <item quantity="one">Showing only %d track.</item>
-        <item quantity="other">Showing only %d tracks.</item>
+        <item quantity="one">Mostrando solo %d ruta.</item>
+        <item quantity="other">Mostrando solo %d rutas.</item>
     </plurals>
-    <string name="library_shown_only_named">Showing only “%1$s”.</string>
-    <string name="library_show_on_map">Show %1$s on map</string>
-    <string name="library_size">Size</string>
-    <string name="library_sort">Sort</string>
-    <string name="library_sort_ascending">Ascending</string>
-    <string name="library_sort_date">Date</string>
-    <string name="library_sort_descending">Descending</string>
-    <string name="library_sort_distance">Distance</string>
-    <string name="library_sort_duration">Duration</string>
-    <string name="library_sort_name">Name</string>
-    <string name="library_sort_recent">Recent</string>
-    <string name="library_title">Tracks</string>
-    <string name="library_uncategorised">Uncategorized</string>
+    <string name="library_shown_only_named">Mostrando solo “%1$s”.</string>
+    <string name="library_show_on_map">Mostrar %1$s en el mapa</string>
+    <string name="library_size">Tamaño</string>
+    <string name="library_sort">Ordenar</string>
+    <string name="library_sort_ascending">Ascendente</string>
+    <string name="library_sort_date">Fecha</string>
+    <string name="library_sort_descending">Descendente</string>
+    <string name="library_sort_distance">Distancia</string>
+    <string name="library_sort_duration">Duración</string>
+    <string name="library_sort_name">Nombre</string>
+    <string name="library_sort_recent">Recientes</string>
+    <string name="library_title">Rutas</string>
+    <string name="library_uncategorised">Sin categoría</string>
 
     <!-- Before Android asks for location; the reason for the use follows. -->
-    <string name="location_why_title">Location access</string>
-    <string name="map_description">Map showing your tracks. Open one by tapping its line or from the Tracks list.</string>
-    <string name="map_empty_body">Start a recording, open a track or import a map to get started.</string>
-    <string name="map_empty_title">Nothing to show</string>
-    <string name="map_hidden_hint">Show a track from the list</string>
+    <string name="location_why_title">Acceso a la ubicación</string>
+    <string name="map_description">Mapa con tus rutas. Abre una desde la lista de rutas.</string>
+    <string name="map_empty_body">Graba una ruta, importa una o importa un mapa para empezar.</string>
+    <string name="map_empty_title">Nada que mostrar</string>
+    <string name="map_hidden_hint">Abre una ruta de la lista</string>
     <!-- Spoken only. -->
-    <string name="map_loading">Loading tracks</string>
-    <string name="map_location_denied">Showing where you are needs location access.</string>
-    <string name="map_location_off">Location is off.</string>
-    <string name="map_location_outside">You\'re outside your tracks and maps.</string>
-    <string name="map_location_why">Showing where you are uses GPS, which needs precise location.</string>
-    <string name="map_follow_location">Follow my location</string>
-    <string name="map_stop_following">Stop following my location</string>
-    <string name="map_stop_location">Stop showing location</string>
-    <string name="map_north_up">Turn map north up</string>
-    <string name="map_none_shown">No tracks shown</string>
-    <string name="map_scale">Map scale: %1$s</string>
-    <string name="map_show_all">Show all tracks</string>
-    <!-- How many of the imported tracks are currently drawn on the map, not the library's total. -->
+    <string name="map_loading">Cargando rutas</string>
+    <string name="map_location_denied">Para mostrar dónde estás hace falta acceso a la ubicación.</string>
+    <string name="map_location_off">La ubicación está desactivada.</string>
+    <string name="map_location_outside">Estás fuera de tus rutas y mapas.</string>
+    <string name="map_location_why">Mostrar dónde estás usa el GPS, que necesita ubicación precisa.</string>
+    <string name="map_follow_location">Seguir mi ubicación</string>
+    <string name="map_stop_following">Dejar de seguir mi ubicación</string>
+    <string name="map_stop_location">Dejar de mostrar la ubicación</string>
+    <string name="map_north_up">Norte arriba</string>
+    <string name="map_none_shown">Ninguna ruta visible</string>
+    <string name="map_scale">Escala del mapa: %1$s</string>
+    <string name="map_show_all">Ver todas las rutas</string>
     <plurals name="map_shown">
-        <item quantity="one">%d track shown</item>
-        <item quantity="other">%d tracks shown</item>
+        <item quantity="one">%d ruta visible</item>
+        <item quantity="other">%d rutas visibles</item>
     </plurals>
-    <string name="map_zoom_in">Zoom in</string>
-    <string name="map_zoom_out">Zoom out</string>
+    <string name="map_zoom_in">Acercar</string>
+    <string name="map_zoom_out">Alejar</string>
 
-    <string name="record_add_waypoint">Add waypoint</string>
-    <string name="record_channel_description">Shown while a track is being recorded.</string>
-    <string name="record_discard">Discard</string>
-    <string name="record_discarded">Discarded the recording.</string>
+    <string name="record_add_waypoint">Añadir waypoint</string>
+    <string name="record_channel_description">Se muestra mientras se graba una ruta.</string>
+    <string name="record_discard">Descartar</string>
+    <string name="record_discarded">Grabación descartada.</string>
     <!-- %1$s is the name the recording would have been saved as. -->
-    <string name="record_discarded_named">Discarded “%1$s”.</string>
-    <string name="record_location_denied">Recording needs location access.</string>
-    <!-- The recording stays up, so not "nothing is being recorded" - that read as stopped,
-         which is the one thing that didn't happen. -->
-    <string name="record_location_is_off">Location is off</string>
-    <string name="record_location_lost">Location is off. Still recording, but no new points.</string>
-    <string name="record_location_off">Location is off. Turn it on to record.</string>
-    <string name="record_location_why">Recording uses GPS, which needs precise location.</string>
+    <string name="record_discarded_named">Descartada “%1$s”.</string>
+    <string name="record_location_denied">Para grabar hace falta acceso a la ubicación.</string>
+    <string name="record_location_is_off">Ubicación desactivada</string>
+    <string name="record_location_lost">La ubicación está desactivada. Se sigue grabando, pero sin puntos nuevos.</string>
+    <string name="record_location_off">La ubicación está desactivada. Actívala para grabar.</string>
+    <string name="record_location_why">Grabar y seguir rutas usa el GPS, que necesita ubicación precisa.</string>
     <!-- Appended to record_location_why from Android 13, where notifications need permission. -->
-    <string name="record_notifications_why">Notifications are recommended. One shows the recording while it runs, with pause and stop.</string>
-    <string name="record_no_distance">That recording didn\'t go anywhere, so it wasn\'t saved.</string>
-    <string name="record_nothing_recorded">Nothing recorded — no fix was accurate enough to use.</string>
-    <string name="record_notifications_off">Notifications are off, so this recording only shows in the app.</string>
-    <string name="record_notification_active">Recording</string>
-    <string name="record_notification_paused">Recording paused</string>
-    <string name="record_pause">Pause</string>
+    <string name="record_notifications_why">Conviene permitir las notificaciones: una muestra la grabación con pausa y parar, y otras avisan si te sales de la ruta que sigues.</string>
+    <string name="record_no_distance">La grabación no recorrió distancia, así que no se ha guardado.</string>
+    <string name="record_nothing_recorded">No se grabó nada: ninguna posición fue lo bastante precisa.</string>
+    <string name="record_notifications_off">Las notificaciones están desactivadas: la grabación solo se ve en la app y no habrá avisos.</string>
+    <string name="record_notification_active">Grabando</string>
+    <string name="record_notification_paused">Grabación en pausa</string>
+    <string name="record_pause">Pausa</string>
     <!-- After record_interrupted_force_stopped. -->
-    <string name="record_battery_hint">If it wasn\'t you, it may have been caused by your device\'s battery settings.</string>
-    <!-- Why a recording stopped, from Android's record of the app's exit; first in the recovered dialog, and the interrupted notification's text. -->
-    <string name="record_interrupted_anr">The app stopped responding during a recording.</string>
-    <string name="record_interrupted_channel">Interrupted recordings</string>
-    <string name="record_interrupted_force_stopped">The app was force stopped during a recording.</string>
-    <string name="record_interrupted_crash">The app crashed during a recording.</string>
-    <string name="record_interrupted_memory">Android closed the app to free memory during a recording.</string>
-    <string name="record_interrupted_permission">A permission changed during a recording.</string>
-    <string name="record_interrupted_reboot">The device restarted during a recording.</string>
-    <string name="record_interrupted_stopped">The app was stopped from the active apps list during a recording.</string>
-    <string name="record_interrupted_title">Recording interrupted</string>
-    <string name="record_interrupted_unknown">The app closed during a recording.</string>
-    <string name="record_interrupted_unsaved">The recording couldn\'t be saved.</string>
-    <string name="record_interrupted_updated">The app was updated during a recording.</string>
+    <string name="record_battery_hint">Si no fuiste tú, puede deberse a los ajustes de batería del dispositivo.</string>
+    <!-- Why a recording stopped. -->
+    <string name="record_interrupted_anr">La app dejó de responder durante una grabación.</string>
+    <string name="record_interrupted_channel">Grabaciones interrumpidas</string>
+    <string name="record_interrupted_force_stopped">Se forzó la detención de la app durante una grabación.</string>
+    <string name="record_interrupted_crash">La app falló durante una grabación.</string>
+    <string name="record_interrupted_memory">Android cerró la app para liberar memoria durante una grabación.</string>
+    <string name="record_interrupted_permission">Cambió un permiso durante una grabación.</string>
+    <string name="record_interrupted_reboot">El dispositivo se reinició durante una grabación.</string>
+    <string name="record_interrupted_stopped">La app se cerró desde la lista de apps activas durante una grabación.</string>
+    <string name="record_interrupted_title">Grabación interrumpida</string>
+    <string name="record_interrupted_unknown">La app se cerró durante una grabación.</string>
+    <string name="record_interrupted_unsaved">No se pudo guardar la grabación.</string>
+    <string name="record_interrupted_updated">La app se actualizó durante una grabación.</string>
     <!-- %1$s is the date, %2$s the time of the last point recorded. -->
-    <string name="record_recovered_body">Last updated on %1$s at %2$s.</string>
-    <string name="record_recovered_title">Unsaved recording</string>
-    <string name="record_resume">Resume</string>
-    <string name="record_resume_failed">Couldn\'t resume that recording.</string>
-    <string name="record_resume_too_old">That recording stopped over an hour ago, so it can\'t be resumed.</string>
-    <string name="record_save_failed">Couldn\'t save that recording. It\'s still on the device.</string>
-    <string name="record_start">Record</string>
-    <string name="record_start_failed">Couldn\'t start recording. An earlier unsaved one is in the way.</string>
-    <string name="record_stop">Stop</string>
-    <string name="record_stop_title">Stop recording</string>
-    <string name="record_stop_to_open">Stop recording to open a track.</string>
+    <string name="record_recovered_body">Último punto el %1$s a las %2$s.</string>
+    <string name="record_recovered_title">Grabación sin guardar</string>
+    <string name="record_resume">Reanudar</string>
+    <string name="record_resume_failed">No se pudo reanudar esa grabación.</string>
+    <string name="record_resume_too_old">Esa grabación se detuvo hace más de una hora y ya no se puede reanudar.</string>
+    <string name="record_save_failed">No se pudo guardar la grabación. Sigue en el dispositivo.</string>
+    <string name="record_start">Grabar</string>
+    <string name="record_start_failed">No se pudo empezar a grabar: hay una grabación anterior sin guardar.</string>
+    <string name="record_stop">Parar</string>
+    <string name="record_stop_title">Parar la grabación</string>
+    <string name="record_stop_to_open">Para la grabación para abrir una ruta.</string>
     <!-- Spoken for a disabled Save. -->
-    <string name="record_too_short">Too short to save</string>
-    <string name="record_waiting_for_fix">Waiting for a GPS fix…</string>
-    <string name="record_waypoint_label">Note (optional)</string>
+    <string name="record_too_short">Demasiado corta para guardarla</string>
+    <string name="record_waiting_for_fix">Esperando señal GPS…</string>
+    <string name="record_waypoint_label">Nota (opcional)</string>
     <string name="record_waypoint_title">Waypoint %1$d</string>
     <plurals name="record_waypoints_logged">
         <item quantity="one">%1$d waypoint</item>
         <item quantity="other">%1$d waypoints</item>
     </plurals>
-    <string name="record_weak_signal">Signal too weak to record — accurate to ±%1$s. Try outdoors.</string>
+    <string name="record_weak_signal">Señal demasiado débil para grabar (±%1$s). Prueba al aire libre.</string>
     <!-- Spoken on change, so without the accuracy figure. -->
-    <string name="record_weak_signal_spoken">Signal too weak to record. Try outdoors.</string>
+    <string name="record_weak_signal_spoken">Señal demasiado débil para grabar. Prueba al aire libre.</string>
 
-    <string name="settings_about_libraries">Libraries</string>
-    <string name="settings_about_issues">Report an issue</string>
-    <string name="settings_about_licence">License (GPLv3+)</string>
-    <!-- Spoken for a library row: "double tap to open website". -->
-    <string name="settings_about_open_site">open website</string>
-    <string name="settings_about_source">Source code</string>
-    <string name="settings_about_tagline">Record and manage rides, runs and hikes on an offline map, with no internet permission at all.</string>
+    <string name="follow_start">Seguir ruta</string>
+    <!-- Spoken for the long press of follow_start. -->
+    <string name="follow_simulate">Simular el seguimiento</string>
+    <!-- Shown beside the status while a simulation replays the track. -->
+    <string name="follow_simulated">Simulación</string>
+    <!-- %1$s is a distance. -->
+    <string name="follow_remaining">Quedan %1$s</string>
+    <string name="follow_waiting">Buscando la ruta…</string>
+    <!-- %1$s is the distance to the route. -->
+    <string name="follow_off_route">Fuera de ruta, a %1$s</string>
+    <string name="follow_off_route_alert">Fuera de ruta</string>
+    <string name="follow_wrong_way_alert">Sentido contrario</string>
+    <string name="follow_arrived">Has llegado al final de la ruta</string>
+    <string name="follow_channel">Avisos al seguir una ruta</string>
+
+    <string name="settings_about_libraries">Bibliotecas</string>
+    <string name="settings_about_issues">Informar de un problema</string>
+    <string name="settings_about_licence">Licencia (GPLv3+)</string>
+    <!-- Spoken for a library row. -->
+    <string name="settings_about_open_site">abrir web</string>
+    <string name="settings_about_source">Código fuente</string>
+    <string name="settings_about_tagline">Carga, graba y sigue rutas sobre mapas sin conexión. Basada en Offline GPX.</string>
     <!-- %1$s is the version, e.g. 0.1.0; the commit follows it. -->
     <string name="settings_about_version">v%1$s</string>
-    <string name="settings_maps_explanation">Manage .map file imports. Without one, tracks are drawn on a blank background.</string>
-    <string name="settings_maps_export_failed">Couldn\'t export that map.</string>
-    <string name="settings_maps_exported">Map exported.</string>
-    <string name="settings_maps_failed_duplicate">That map is already imported.</string>
-    <string name="settings_maps_failed_format">That isn\'t a supported map format.</string>
-    <string name="settings_maps_failed_space">Not enough free space for that map.</string>
-    <string name="settings_maps_failed_unreadable">Couldn\'t read that file.</string>
-    <string name="settings_maps_import">Import map</string>
-    <string name="settings_maps_imported">Map imported.</string>
-    <!-- Two or more maps picked together, all imported; otherwise library_imported_some or _none. -->
+    <string name="settings_maps_explanation">Mapas .map importados. Sin ninguno, las rutas se dibujan sobre fondo liso.</string>
+    <string name="settings_maps_export_failed">No se pudo exportar ese mapa.</string>
+    <string name="settings_maps_exported">Mapa exportado.</string>
+    <string name="settings_maps_failed_duplicate">Ese mapa ya estaba importado.</string>
+    <string name="settings_maps_failed_format">Ese formato de mapa no es compatible.</string>
+    <string name="settings_maps_failed_space">No hay espacio libre para ese mapa.</string>
+    <string name="settings_maps_failed_unreadable">No se pudo leer ese archivo.</string>
+    <string name="settings_maps_import">Importar mapa</string>
+    <string name="settings_maps_imported">Mapa importado.</string>
     <plurals name="settings_maps_imported_all">
-        <item quantity="one">Imported %1$d map.</item>
-        <item quantity="other">Imported %1$d maps.</item>
+        <item quantity="one">Importado %1$d mapa.</item>
+        <item quantity="other">Importados %1$d mapas.</item>
     </plurals>
-    <string name="settings_maps_importing">Copying map…</string>
-    <string name="settings_maps_name">Map name</string>
-    <string name="settings_maps_rename_failed">Couldn\'t rename that map.</string>
-    <string name="settings_maps_no_browser">No app on this device can open a web page.</string>
-    <string name="settings_maps_none">No maps imported.</string>
-    <string name="settings_maps_show">Show on map</string>
-    <!-- A direct link to where the files are published, so an action, not a heading. -->
-    <string name="settings_maps_where">Get maps</string>
-    <string name="settings_section_about">About</string>
-    <string name="settings_section_display">Display</string>
-    <string name="settings_section_maps">Offline maps</string>
-    <string name="settings_theme">Theme</string>
-    <string name="settings_theme_dark">Dark</string>
-    <string name="settings_theme_light">Light</string>
-    <string name="settings_theme_system">System</string>
-    <string name="settings_title">Settings</string>
-    <string name="settings_track_colors">Track colors</string>
-    <string name="track_colors_close_to">Close to the %1$s track color</string>
-    <string name="track_colors_dark">Dark theme</string>
-    <string name="track_colors_explanation">Exported files use color names, not custom shades.</string>
+    <string name="settings_maps_importing">Copiando mapa…</string>
+    <string name="settings_maps_name">Nombre del mapa</string>
+    <string name="settings_maps_rename_failed">No se pudo cambiar el nombre del mapa.</string>
+    <string name="settings_maps_no_browser">No hay ninguna app que pueda abrir una web.</string>
+    <string name="settings_maps_none">No hay mapas importados.</string>
+    <string name="settings_maps_show">Ver en el mapa</string>
+    <string name="settings_maps_where">Descargar mapas</string>
+    <string name="settings_section_about">Acerca de</string>
+    <string name="settings_section_display">Pantalla</string>
+    <string name="settings_section_maps">Mapas sin conexión</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_track_colors">Colores de las rutas</string>
+    <string name="track_colors_close_to">Parecido al color %1$s</string>
+    <string name="track_colors_dark">Tema oscuro</string>
+    <string name="track_colors_explanation">Los archivos exportados guardan el nombre del color.</string>
     <string name="track_colors_hex">Hex</string>
-    <string name="track_colors_light">Light theme</string>
-    <string name="track_colors_low_contrast">Hard to see on the map</string>
-    <string name="track_colors_reset">Reset</string>
-    <string name="settings_units">Units</string>
-    <string name="settings_turn_to_heading">Turn map while following</string>
-    <string name="settings_units_explanation">Files are always saved in metric.</string>
+    <string name="track_colors_light">Tema claro</string>
+    <string name="track_colors_low_contrast">Poco visible en el mapa</string>
+    <string name="track_colors_reset">Restablecer</string>
+    <string name="settings_units">Unidades</string>
+    <string name="settings_turn_to_heading">Girar el mapa al seguir</string>
+    <string name="settings_units_explanation">Los archivos se guardan siempre en sistema métrico.</string>
     <string name="settings_units_imperial">Imperial</string>
-    <string name="settings_units_metric">Metric</string>
+    <string name="settings_units_metric">Métrico</string>
 
-    <string name="sheet_drag_handle">Drag handle</string>
+    <string name="sheet_drag_handle">Asa de arrastre</string>
 
-    <string name="stat_ascent">Ascent</string>
+    <string name="stat_ascent">Subida</string>
     <!-- Over moving time, not elapsed. -->
-    <string name="stat_avg_speed">Average moving speed</string>
-    <string name="stat_descent">Descent</string>
-    <string name="stat_elapsed">Elapsed</string>
-    <string name="stat_moving">Moving</string>
+    <string name="stat_avg_speed">Velocidad media en movimiento</string>
+    <string name="stat_descent">Bajada</string>
+    <string name="stat_elapsed">Tiempo</string>
+    <string name="stat_moving">En movimiento</string>
     <!-- A label under the count, which is shown apart. -->
     <plurals name="stat_points">
-        <item quantity="one">Point</item>
-        <item quantity="other">Points</item>
+        <item quantity="one">Punto</item>
+        <item quantity="other">Puntos</item>
     </plurals>
     <!-- Spoken for a stat tile: label, then value. -->
     <string name="stat_spoken">%1$s: %2$s</string>
 
-    <string name="track_category">Category (optional)</string>
-    <string name="track_close">Close</string>
-    <string name="track_edit_failed">Couldn\'t change that track.</string>
-    <string name="track_error_empty">This GPX file has no track points.</string>
-    <string name="track_error_too_large">This GPX file is too large.</string>
-    <string name="track_error_invalid">This file isn\'t valid GPX.</string>
-    <string name="track_error_unreadable">Couldn\'t read that file.</string>
-    <string name="track_hidden">Hid “%1$s”.</string>
-    <string name="track_hide">Hide</string>
-    <!-- A hidden track opened is drawn only until its sheet closes. -->
-    <string name="track_keep_shown">Keep on map</string>
-    <string name="track_loading">Reading track…</string>
-    <string name="track_manage">Manage this track</string>
-    <string name="track_trim">Trim</string>
-    <string name="track_trimmed">Trimmed “%1$s”.</string>
-    <string name="waypoint_deleted">Deleted a waypoint from “%1$s”.</string>
+    <string name="track_category">Categoría (opcional)</string>
+    <string name="track_close">Cerrar</string>
+    <string name="track_edit_failed">No se pudo modificar esa ruta.</string>
+    <string name="track_error_empty">Este archivo GPX no tiene puntos.</string>
+    <string name="track_error_too_large">Este archivo GPX es demasiado grande.</string>
+    <string name="track_error_invalid">Este archivo no es un GPX válido.</string>
+    <string name="track_error_unreadable">No se pudo leer ese archivo.</string>
+    <string name="track_hidden">Ocultada “%1$s”.</string>
+    <string name="track_hide">Ocultar</string>
+    <string name="track_keep_shown">Mantener en el mapa</string>
+    <string name="track_loading">Leyendo ruta…</string>
+    <string name="track_manage">Opciones de la ruta</string>
+    <string name="track_trim">Recortar</string>
+    <string name="track_trimmed">Recortada “%1$s”.</string>
+    <string name="waypoint_deleted">Eliminado un waypoint de “%1$s”.</string>
 
-    <!-- How much a trim keeps: its distance, the time it spans and its waypoints, joined; spoken after "Keeping". -->
-    <string name="trim_kept">Keeping %1$s</string>
+    <string name="trim_kept">Se conserva %1$s</string>
     <string name="trim_kept_join">%1$s · %2$s</string>
     <plurals name="trim_waypoints">
         <item quantity="one">%1$d waypoint</item>
         <item quantity="other">%1$d waypoints</item>
     </plurals>
-    <!-- Some would be dropped. Counted by the second number, the track's. -->
     <plurals name="trim_waypoints_some">
         <item quantity="one">%1$d/%2$d waypoint</item>
         <item quantity="other">%1$d/%2$d waypoints</item>
     </plurals>
 
-    <!-- Asked when back would leave a trim whose ends have moved. -->
-    <string name="trim_discard">Discard</string>
-    <string name="trim_discard_title">Discard this trim?</string>
-    <string name="trim_keep_editing">Keep editing</string>
+    <string name="trim_discard">Descartar</string>
+    <string name="trim_discard_title">¿Descartar el recorte?</string>
+    <string name="trim_keep_editing">Seguir editando</string>
 
-    <!-- The ends of what a trim keeps, each stepped a point at a time. -->
-    <string name="trim_end">End</string>
-    <!-- How much a trim cuts off before the track's end. -->
+    <string name="trim_end">Final</string>
     <string name="trim_end_cut">−%1$s</string>
-    <string name="trim_end_cut_spoken">%1$s before the end</string>
-    <string name="trim_end_earlier">End earlier</string>
-    <string name="trim_end_later">End later</string>
-    <string name="trim_start">Start</string>
-    <string name="trim_start_earlier">Start earlier</string>
-    <string name="trim_start_later">Start later</string>
-    <string name="trim_title">Trimming “%1$s”</string>
+    <string name="trim_end_cut_spoken">%1$s antes del final</string>
+    <string name="trim_end_earlier">Final antes</string>
+    <string name="trim_end_later">Final después</string>
+    <string name="trim_start">Inicio</string>
+    <string name="trim_start_earlier">Inicio antes</string>
+    <string name="trim_start_later">Inicio después</string>
+    <string name="trim_title">Recortando “%1$s”</string>
 
-    <string name="value_unknown">unknown</string>
+    <string name="value_unknown">desconocido</string>
 
-    <!-- A waypoint's spoken action. %1$d is its number, %2$s its time or note, %3$s the note. -->
     <string name="waypoint_action_note">Waypoint %1$d: %2$s</string>
     <string name="waypoint_action_time">Waypoint %1$d, %2$s</string>
     <string name="waypoint_action_time_note">Waypoint %1$d, %2$s: %3$s</string>
-    <string name="waypoint_edit">Edit note</string>
-    <string name="waypoint_no_note">No note</string>
+    <string name="waypoint_edit">Editar nota</string>
+    <string name="waypoint_no_note">Sin nota</string>
 </resources>
