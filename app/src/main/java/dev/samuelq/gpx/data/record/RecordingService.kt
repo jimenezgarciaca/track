@@ -2,6 +2,7 @@ package dev.samuelq.gpx.data.record
 
 import android.app.Service
 import android.content.Intent
+import android.net.Uri
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
@@ -13,6 +14,7 @@ import dev.samuelq.gpx.core.analysis.RouteFollower
 import dev.samuelq.gpx.core.analysis.TrackAnalyzer
 import dev.samuelq.gpx.core.model.TrackPoint
 import dev.samuelq.gpx.core.model.TrackPoints
+import dev.samuelq.gpx.core.model.reversedRoute
 import dev.samuelq.gpx.data.track.RouteColor
 import dev.samuelq.gpx.data.track.TrackLabel
 import java.io.IOException
@@ -103,6 +105,7 @@ class RecordingService : Service() {
                         resume = intent.getStringExtra(EXTRA_RESUME),
                         followId = intent.getLongExtra(EXTRA_FOLLOW, -1L).takeIf { it >= 0 },
                         simulate = intent.getBooleanExtra(EXTRA_SIMULATE, false),
+                        reverse = intent.getBooleanExtra(EXTRA_REVERSE, false),
                     )
                     ACTION_PAUSE -> pause()
                     ACTION_RESUME -> resume()
@@ -126,7 +129,12 @@ class RecordingService : Service() {
      * [resume] names a claimed log to carry on rather than starting afresh. [followId] is a saved
      * track to follow; a resumed log follows what it followed before. [simulate] replays it.
      */
-    private suspend fun start(resume: String?, followId: Long? = null, simulate: Boolean = false) {
+    private suspend fun start(
+        resume: String?,
+        followId: Long? = null,
+        simulate: Boolean = false,
+        reverse: Boolean = false,
+    ) {
         if (session != null) return
         session = RecordingSession(clock = SystemClock::elapsedRealtime)
 
@@ -178,7 +186,16 @@ class RecordingService : Service() {
         val color = resumed?.track?.displayColor?.let(RouteColor::ofGarmin) ?: container.trackRepository.nextColor()
         setColor(color.ordinal)
 
-        startFollowing(followId ?: if (resumed != null) followMemory.getLong(KEY_FOLLOW, -1L).takeIf { it >= 0 } else null, simulate)
+        // A resumed log follows what it followed, the same way round.
+        if (followId == null && resumed != null) {
+            startFollowing(
+                followMemory.getLong(KEY_FOLLOW, -1L).takeIf { it >= 0 },
+                simulate = false,
+                reverse = followMemory.getBoolean(KEY_REVERSE, false),
+            )
+        } else {
+            startFollowing(followId, simulate, reverse)
+        }
 
         publish()
         startTicker()
@@ -186,22 +203,24 @@ class RecordingService : Service() {
     }
 
     /** Loads the track to follow; without one, or if it can't be read, it's a plain recording. */
-    private suspend fun startFollowing(followId: Long?, simulate: Boolean) {
+    private suspend fun startFollowing(followId: Long?, simulate: Boolean, reverse: Boolean) {
         val session = session ?: return
-        val route = followId?.let { container.trackRepository.geometry(it).getOrNull()?.track?.points }
+        val stored = followId?.let { container.trackRepository.geometry(it).getOrNull()?.track?.points }
             ?.takeIf { it.size > 0 }
-        if (followId == null || route == null) {
-            followMemory.edit().remove(KEY_FOLLOW).apply()
+        if (followId == null || stored == null) {
+            followMemory.edit().remove(KEY_FOLLOW).remove(KEY_REVERSE).apply()
             return
         }
+        val route = if (reverse) stored.reversedRoute() else stored
         session.followId = followId
+        session.followReversed = reverse
         session.follower = RouteFollower(route)
         // A resumed recording reads the GPS: replays are for trying following out.
         if (simulate) {
             session.simulated = true
             simulatedRoute = route
         }
-        followMemory.edit().putLong(KEY_FOLLOW, followId).apply()
+        followMemory.edit().putLong(KEY_FOLLOW, followId).putBoolean(KEY_REVERSE, reverse).apply()
     }
 
     private fun collectFixes(source: LocationSource) {
@@ -232,7 +251,7 @@ class RecordingService : Service() {
         session = null
         simulatedRoute = null
         alerts.clear()
-        followMemory.edit().remove(KEY_FOLLOW).apply()
+        followMemory.edit().remove(KEY_FOLLOW).remove(KEY_REVERSE).apply()
         ticker?.cancel()
         ticker = null
         controller.update(RecordingState.Idle)
@@ -378,6 +397,7 @@ class RecordingService : Service() {
                 onSuccess = {
                     log.file.delete()
                     controller.emit(RecordingEvent.Saved(it))
+                    backUp(it)
                 },
                 onFailure = { keepForRecovery() },
             )
@@ -387,6 +407,14 @@ class RecordingService : Service() {
         } finally {
             finish()
         }
+    }
+
+    /** Into the backup folder, if one is set. Said when it fails: the folder may have gone. */
+    private suspend fun backUp(id: Long) {
+        val folder = container.settingsRepository.settings.value.backupFolder ?: return
+        container.trackRepository.backUp(listOf(id), Uri.parse(folder), skipExisting = false)
+            .onFailure { controller.emit(RecordingEvent.Failed(R.string.backup_failed)) }
+            .onSuccess { if (it == 0) controller.emit(RecordingEvent.Failed(R.string.backup_failed)) }
     }
 
     /** Claimed as a crash's log would be, so recovery offers it without waiting for a relaunch. */
@@ -437,9 +465,11 @@ class RecordingService : Service() {
         internal const val EXTRA_RESUME = "resume"
         internal const val EXTRA_FOLLOW = "follow"
         internal const val EXTRA_SIMULATE = "simulate"
+        internal const val EXTRA_REVERSE = "reverse"
 
         private const val FOLLOW_FILE = "follow"
         private const val KEY_FOLLOW = "track_id"
+        private const val KEY_REVERSE = "reverse"
 
         private const val TAG = "RecordingService"
 

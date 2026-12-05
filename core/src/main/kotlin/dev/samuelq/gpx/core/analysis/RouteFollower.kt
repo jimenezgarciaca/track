@@ -18,8 +18,30 @@ public data class FollowStatus(
     val arrived: Boolean,
     /** Distance to the route until it's first reached; null after. No warnings before then. */
     val approachMeters: Double? = null,
+    /** Climb and descent left along the route; null when it has no elevations. */
+    val remainingAscentMeters: Double? = null,
+    val remainingDescentMeters: Double? = null,
 ) {
     public val remainingMeters: Double get() = (totalMeters - alongMeters).coerceAtLeast(0.0)
+
+    /**
+     * Walking time left by the MIDE method used on Spanish trails: 4 km/h on the flat, 400 m/h
+     * up and 600 m/h down; the larger of the two plus half the smaller.
+     */
+    public val estimatedRemainingSeconds: Double
+        get() {
+            val flat = remainingMeters / FLAT_METERS_PER_HOUR
+            val climb = (remainingAscentMeters ?: 0.0) / ASCENT_METERS_PER_HOUR +
+                (remainingDescentMeters ?: 0.0) / DESCENT_METERS_PER_HOUR
+            return (maxOf(flat, climb) + minOf(flat, climb) / 2) * SECONDS_PER_HOUR
+        }
+
+    private companion object {
+        const val FLAT_METERS_PER_HOUR = 4_000.0
+        const val ASCENT_METERS_PER_HOUR = 400.0
+        const val DESCENT_METERS_PER_HOUR = 600.0
+        const val SECONDS_PER_HOUR = 3_600.0
+    }
     public val offRoute: Boolean get() = offRouteMeters != null
 }
 
@@ -45,6 +67,36 @@ public class RouteFollower(route: TrackPoints) {
     }
 
     public val totalMeters: Double = if (size > 0) cumulative[size - 1] else 0.0
+
+    /** Climb and descent from the start to each point, with the analysis' 3 m hysteresis. */
+    private val ascents = DoubleArray(size)
+    private val descents = DoubleArray(size)
+    private val hasElevation: Boolean
+
+    init {
+        var reference = Float.NaN
+        var up = 0.0
+        var down = 0.0
+        var any = false
+        for (i in 0 until size) {
+            val elevation = route.elevation(i)
+            if (!elevation.isNaN()) {
+                any = true
+                if (reference.isNaN()) {
+                    reference = elevation
+                } else if (elevation - reference >= ELEVATION_HYSTERESIS_METERS) {
+                    up += elevation - reference
+                    reference = elevation
+                } else if (reference - elevation >= ELEVATION_HYSTERESIS_METERS) {
+                    down += reference - elevation
+                    reference = elevation
+                }
+            }
+            ascents[i] = up
+            descents[i] = down
+        }
+        hasElevation = any
+    }
 
     private var along: Double? = null
     private var furthest = 0.0
@@ -104,6 +156,8 @@ public class RouteFollower(route: TrackPoints) {
             wrongWay = wrongWay && !offRoute,
             arrived = joined && !offRoute && totalMeters - progress <= ARRIVED_METERS,
             approachMeters = match.distance.takeIf { !joined },
+            remainingAscentMeters = remaining(ascents, progress).takeIf { hasElevation },
+            remainingDescentMeters = remaining(descents, progress).takeIf { hasElevation },
         ).also { status = it }
     }
 
@@ -121,6 +175,26 @@ public class RouteFollower(route: TrackPoints) {
     }
 
     private class Match(val along: Double, val distance: Double)
+
+    /** What [totals] gains from [along] to the end, interpolated within a segment. */
+    private fun remaining(totals: DoubleArray, along: Double): Double {
+        if (size == 0) return 0.0
+        // First point at or past along.
+        var low = 0
+        var high = size - 1
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (cumulative[mid] < along) low = mid + 1 else high = mid
+        }
+        val at = if (low == 0) {
+            totals[0]
+        } else {
+            val length = cumulative[low] - cumulative[low - 1]
+            val t = if (length > 0) (along - cumulative[low - 1]) / length else 1.0
+            totals[low - 1] + t * (totals[low] - totals[low - 1])
+        }
+        return (totals[size - 1] - at).coerceAtLeast(0.0)
+    }
 
     /**
      * The nearest point on the route, and the closest point of each segment within
@@ -180,5 +254,6 @@ public class RouteFollower(route: TrackPoints) {
         private const val DISTANCE_WEIGHT = 2.0
         private const val BACKWARD_PENALTY = 3.0
         private const val METERS_PER_DEGREE = 111_195.0
+        private const val ELEVATION_HYSTERESIS_METERS = 3f
     }
 }

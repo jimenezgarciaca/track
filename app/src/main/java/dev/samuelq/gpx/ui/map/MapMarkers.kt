@@ -9,6 +9,7 @@ import androidx.core.graphics.createBitmap
 import dev.samuelq.gpx.core.analysis.bearingDegrees
 import dev.samuelq.gpx.core.analysis.haversineMeters
 import dev.samuelq.gpx.core.model.TrackPoint
+import dev.samuelq.gpx.core.model.TrackPoints
 import dev.samuelq.gpx.core.model.Waypoint
 import org.oscim.android.canvas.AndroidBitmap
 import org.oscim.core.GeoPoint
@@ -39,6 +40,9 @@ internal class MarkerSymbols(marker: Color, puck: Color, hole: Color, density: D
     val trimStart: MarkerSymbol
     val trimEnd: MarkerSymbol
 
+    /** A small chevron for the way a route runs; one bitmap, turned per marker. */
+    private val directionBitmap: AndroidBitmap
+
     init {
         with(density) {
             val ringWidth = MARKER_RING_WIDTH_DP.dp.toPx()
@@ -60,6 +64,7 @@ internal class MarkerSymbols(marker: Color, puck: Color, hole: Color, density: D
                 haloRadius = PUCK_HALO_RADIUS_DP.dp.toPx(),
             )
             heading = arrow(PUCK_ARROW_RADIUS_DP.dp.toPx(), ringWidth, fill = puck, ring = MARKER_RING)
+            directionBitmap = arrowBitmap(DIRECTION_ARROW_RADIUS_DP.dp.toPx(), ringWidth, DIRECTION_FILL, MARKER_RING)
             // Hotspot at the tip, so the pin points at the position exactly.
             val pinRadius = PIN_RADIUS_DP.dp.toPx()
             val tipLength = PIN_TIP_LENGTH_DP.dp.toPx()
@@ -140,7 +145,10 @@ internal class MarkerSymbols(marker: Color, puck: Color, hole: Color, density: D
     }
 
     /** Pointing up, centred on the position; flat on the map, which turns it to the heading. */
-    private fun arrow(radius: Float, ringWidth: Float, fill: Color, ring: Color): MarkerSymbol {
+    private fun arrow(radius: Float, ringWidth: Float, fill: Color, ring: Color): MarkerSymbol =
+        MarkerSymbol(arrowBitmap(radius, ringWidth, fill, ring), MarkerSymbol.HotspotPlace.CENTER, false)
+
+    private fun arrowBitmap(radius: Float, ringWidth: Float, fill: Color, ring: Color): AndroidBitmap {
         val size = kotlin.math.ceil((radius + ringWidth) * 2).toInt() + 2
         val bitmap = createBitmap(size, size)
         val canvas = android.graphics.Canvas(bitmap)
@@ -153,7 +161,47 @@ internal class MarkerSymbols(marker: Color, puck: Color, hole: Color, density: D
             close()
         }
         canvas.fillThenRing(fill, ring, ringWidth) { drawPath(path, it) }
-        return MarkerSymbol(AndroidBitmap(bitmap), MarkerSymbol.HotspotPlace.CENTER, false)
+        return AndroidBitmap(bitmap)
+    }
+
+    /**
+     * Chevrons along [route] the way it's walked, [reversed] from its end: about a dozen,
+     * evenly spaced, each turned to the route's course over some tens of metres there.
+     */
+    fun directions(route: TrackPoints, reversed: Boolean): List<MarkerInterface> {
+        if (route.size < 2) return emptyList()
+        val cumulative = DoubleArray(route.size)
+        for (i in 1 until route.size) {
+            cumulative[i] = cumulative[i - 1] +
+                haversineMeters(route.latitude(i - 1), route.longitude(i - 1), route.latitude(i), route.longitude(i))
+        }
+        val total = cumulative.last()
+        if (total < DIRECTION_MIN_ROUTE_METERS) return emptyList()
+        val spacing = maxOf(total / DIRECTION_COUNT, DIRECTION_MIN_SPACING_METERS)
+        val out = ArrayList<MarkerInterface>()
+        var next = spacing / 2
+        var i = 1
+        while (next < total) {
+            while (i < route.size - 1 && cumulative[i] < next) i++
+            val a = i - 1
+            val length = cumulative[i] - cumulative[a]
+            if (length > 0) {
+                val t = (next - cumulative[a]) / length
+                val latitude = route.latitude(a) + t * (route.latitude(i) - route.latitude(a))
+                val longitude = route.longitude(a) + t * (route.longitude(i) - route.longitude(a))
+                // Over a stretch, not one segment, so GPS jitter doesn't swing it.
+                var from = a
+                while (from > 0 && next - cumulative[from] < DIRECTION_SPAN_METERS) from--
+                var to = i
+                while (to < route.size - 1 && cumulative[to] - next < DIRECTION_SPAN_METERS) to++
+                val bearing = bearingDegrees(route[from], route[to]) + if (reversed) 180.0 else 0.0
+                val symbol = MarkerSymbol(directionBitmap, MarkerSymbol.HotspotPlace.CENTER, false)
+                symbol.rotation = (bearing % 360.0).toFloat()
+                out += MarkerItem("", "", GeoPoint(latitude, longitude)).apply { marker = symbol }
+            }
+            next += spacing
+        }
+        return out
     }
 
     /** At [at]; an arrow turned to [bearing] when there is one, else the dot. */
@@ -290,6 +338,13 @@ private const val PUCK_RADIUS_DP = 8f
 
 /** Tip to centre: the arrow needs more than the dot's radius to read as one. */
 private const val PUCK_ARROW_RADIUS_DP = 11f
+
+private const val DIRECTION_ARROW_RADIUS_DP = 6f
+private val DIRECTION_FILL = Color(0xFF37474F)
+private const val DIRECTION_COUNT = 12
+private const val DIRECTION_MIN_SPACING_METERS = 150.0
+private const val DIRECTION_MIN_ROUTE_METERS = 100.0
+private const val DIRECTION_SPAN_METERS = 25.0
 
 // 40dp tall with the ring's top edge: big enough to tap, since taps only hit the icon.
 private const val PIN_RADIUS_DP = 14f

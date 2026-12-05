@@ -2,6 +2,7 @@ package dev.samuelq.gpx.core.analysis
 
 import dev.samuelq.gpx.core.model.TrackPoint
 import dev.samuelq.gpx.core.model.TrackPoints
+import dev.samuelq.gpx.core.model.reversedRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -124,6 +125,53 @@ class RouteFollowerTest {
         follower.go(20.0, 100.0)
         follower.go(30.0, 100.0)
         assertTrue(follower.go(40.0, 100.0).offRoute)
+    }
+
+    @Test
+    fun climbAndTimeLeftFollowProgress() {
+        // 1 km east climbing 100 m, then 1 km back east descending 50 m.
+        val points = TrackPoints.of(
+            listOf(
+                at(0.0).copy(elevation = 1000.0),
+                at(1000.0).copy(elevation = 1100.0),
+                at(2000.0).copy(elevation = 1050.0),
+            ),
+        )
+        val follower = RouteFollower(points)
+
+        val start = follower.go(0.0)
+        assertEquals(100.0, assertNotNull(start.remainingAscentMeters), 0.5)
+        assertEquals(50.0, assertNotNull(start.remainingDescentMeters), 0.5)
+        // Flat 0.5 h, climb 0.25 + 0.083 h: 0.5 + 0.333 / 2 = 0.667 h.
+        assertEquals(2_400.0, start.estimatedRemainingSeconds, 15.0)
+
+        val halfwayUp = follower.go(500.0)
+        assertEquals(50.0, assertNotNull(halfwayUp.remainingAscentMeters), 1.0)
+
+        val top = follower.go(1000.0)
+        assertEquals(0.0, assertNotNull(top.remainingAscentMeters), 0.5)
+        assertEquals(50.0, assertNotNull(top.remainingDescentMeters), 0.5)
+    }
+
+    @Test
+    fun noElevationsMeansNoClimbLeft() {
+        val status = RouteFollower(route(0.0 to 0.0, 1000.0 to 0.0)).go(0.0)
+        assertNull(status.remainingAscentMeters)
+        assertEquals(900.0, status.estimatedRemainingSeconds, 5.0)
+    }
+
+    @Test
+    fun aReversedRouteRunsBackToTheStart() {
+        val points = route(0.0 to 0.0, 500.0 to 0.0, 1000.0 to 0.0)
+        val reversed = points.reversedRoute()
+        assertEquals(points.latitude(2), reversed.latitude(0))
+        assertEquals(points.longitude(0), reversed.longitude(2))
+
+        val follower = RouteFollower(reversed)
+        for (east in 1000 downTo 600 step 20) follower.go(east.toDouble())
+        val status = follower.go(600.0)
+        assertEquals(400.0, status.alongMeters, 2.0)
+        assertFalse(status.wrongWay)
     }
 
     @Test

@@ -136,7 +136,7 @@ private fun RecordingHeader(
             },
         )
 
-        if (state.followId != null) FollowLine(state.follow)
+        if (state.followId != null) FollowLine(state.follow, state.followReversed)
 
         val speedLabel = stringResource(R.string.chart_speed)
         StatRow(
@@ -170,10 +170,21 @@ private fun RecordingHeader(
 
 /** What's left of the followed track, and any warning, which is announced as it comes. */
 @Composable
-private fun FollowLine(follow: FollowStatus?) {
+private fun FollowLine(follow: FollowStatus?, reversed: Boolean) {
     val formatters = LocalFormatters.current
     val remaining = follow?.let { stringResource(R.string.follow_remaining, formatters.distance(it.remainingMeters)) }
         ?: stringResource(R.string.follow_waiting)
+    val climb = follow?.let { f ->
+        f.remainingAscentMeters?.let { up ->
+            stringResource(R.string.follow_climb, formatters.meters(up), formatters.meters(f.remainingDescentMeters ?: 0.0))
+        }
+    }
+    val time = follow?.let { stringResource(R.string.follow_time, hoursAndMinutes(it.estimatedRemainingSeconds)) }
+    val details = listOfNotNull(
+        climb,
+        time,
+        stringResource(R.string.follow_reversed).takeIf { reversed },
+    ).joinToString(Formatters.SEPARATOR)
     val warning = when {
         follow == null -> null
         follow.approachMeters != null -> stringResource(
@@ -195,6 +206,13 @@ private fun FollowLine(follow: FollowStatus?) {
             modifier = Modifier.weight(1f),
         )
     }
+    if (details.isNotEmpty()) {
+        Text(
+            text = details,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     warning?.let {
         Text(
             text = it,
@@ -206,5 +224,17 @@ private fun FollowLine(follow: FollowStatus?) {
             },
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
         )
+    }
+}
+
+/** "1 h 35 min", or "35 min" under an hour, rounded to five minutes: it's an estimate. */
+private fun hoursAndMinutes(seconds: Double): String {
+    val minutes = (Math.round(seconds / 300.0) * 5).toInt().coerceAtLeast(5)
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> "$m min"
+        m == 0 -> "$h h"
+        else -> "$h h $m min"
     }
 }

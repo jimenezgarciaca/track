@@ -64,6 +64,9 @@ internal class RecordingSession(private val clock: () -> Long) {
     /** Fixes come from [simulatedFixes] rather than the GPS. */
     var simulated = false
 
+    /** The followed track is walked from its end. */
+    var followReversed = false
+
     /** Stop was asked for; fixes wait on the answer. */
     private val held: Boolean get() = heldAt != null
 
@@ -216,6 +219,7 @@ internal class RecordingSession(private val clock: () -> Long) {
         followId = followId,
         follow = follower?.status,
         simulated = simulated,
+        followReversed = followReversed,
     )
 
     private companion object {

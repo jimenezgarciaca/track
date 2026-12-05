@@ -81,6 +81,8 @@ internal fun OfflineMapCanvas(
     selectedIndex: Int?,
     /** A trim being set up on [focusedTrackId], whose route in [routes] is then only the part kept; its ends are marked. */
     trim: TrimMarks?,
+    /** Routes to mark with direction chevrons, by track id: true for one walked from its end. */
+    directions: Map<Long, Boolean> = emptyMap(),
     /** [focusedTrackId]'s colour, for its selected point and its [trackWaypoints]. */
     markerColor: Color,
     /** Whether to mark [liveRoute]'s last point. */
@@ -266,7 +268,14 @@ internal fun OfflineMapCanvas(
         MarkerSymbols(markerColor, puckColor, basemapStyle.land, density)
     }
 
+    val directionMarks = remember(symbols, routes, directions) {
+        directions.flatMap { (id, reversed) ->
+            routes.firstOrNull { it.trackId == id }?.let { symbols.directions(it.points, reversed) }.orEmpty()
+        }
+    }
+
     LaunchedEffect(
+        directionMarks,
         trimEndsLayer, belowPinsLayer, pinLayer, abovePinsLayer, onTopLayer, symbols, routes, liveRoute, showPuck,
         focusedTrackId, selectedIndex, trim, trackWaypoints, liveWaypoints, cutWaypoints, followedWaypoint,
         position, zoomLevel,
@@ -276,7 +285,7 @@ internal fun OfflineMapCanvas(
         // An out-and-back's kept part lies over its cut part; only its ends tell them apart.
         val trimStart = trim?.start
         val trimEnd = trim?.end
-        trimEndsLayer.show(symbols.trimEnds(trimStart, trimEnd))
+        trimEndsLayer.show(directionMarks + symbols.trimEnds(trimStart, trimEnd))
         // Not over an end's mark, or near enough to cover it, as while that end is moved: its shape says which it is.
         val reach = trimEndReach * MercatorProjection.groundResolution(map.mapPosition)
         val markerAt = focusedPoints(focusedTrackId, routes, liveRoute, trim)?.getOrNull(selectedIndex ?: -1)

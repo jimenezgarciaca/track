@@ -240,6 +240,12 @@
     <!-- %1$s is a distance. -->
     <string name="follow_remaining">Quedan %1$s</string>
     <string name="follow_waiting">Buscando la ruta…</string>
+    <string name="follow_reverse">Seguir en sentido inverso</string>
+    <string name="follow_reversed">Sentido inverso</string>
+    <!-- Climb and descent left on the followed route. -->
+    <string name="follow_climb">↑ %1$s  ↓ %2$s</string>
+    <!-- %1$s is an estimated duration such as "1 h 35 min". -->
+    <string name="follow_time">aprox. %1$s</string>
     <!-- Before the route is first reached; %1$s is the distance to it. -->
     <string name="follow_approach">A %1$s de la ruta</string>
     <!-- %1$s is the distance to the route. -->
@@ -279,6 +285,19 @@
     <string name="settings_maps_show">Ver en el mapa</string>
     <string name="settings_maps_where">Descargar mapas</string>
     <string name="settings_section_about">Acerca de</string>
+    <string name="backup_section">Copia de seguridad</string>
+    <string name="backup_explanation">Cada grabación que guardes se copia en esta carpeta como .gpx. Si la sincronizas con Syncthing, llegan a tu servidor sin que la app use internet.</string>
+    <string name="backup_pick">Elegir carpeta</string>
+    <!-- %1$s is the folder's path. -->
+    <string name="backup_folder">Carpeta: %1$s</string>
+    <string name="backup_copy_all">Copiar todas ahora</string>
+    <string name="backup_change">Cambiar</string>
+    <string name="backup_stop">Desactivar</string>
+    <string name="backup_failed">No se pudo copiar a la carpeta de copia de seguridad. Revísala en Ajustes.</string>
+    <plurals name="backup_done">
+        <item quantity="one">Copiada %d ruta. El resto ya estaban.</item>
+        <item quantity="other">Copiadas %d rutas. El resto ya estaban.</item>
+    </plurals>
     <string name="settings_section_display">Pantalla</string>
     <string name="settings_section_maps">Mapas sin conexión</string>
     <string name="settings_theme">Tema</string>

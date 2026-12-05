@@ -114,6 +114,8 @@ class TrackActions(
     val onToggleMap: () -> Unit,
     /** Starts a recording that follows this track. */
     val onFollow: () -> Unit,
+    /** As [onFollow], from its end to its start. */
+    val onFollowReverse: () -> Unit,
     /** As [onFollow], but replaying the track instead of reading the GPS, to try following out. */
     val onSimulate: () -> Unit,
 )
@@ -410,7 +412,14 @@ private fun SheetTitle(
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         actions?.let {
-            TrackMenu(it.onRename, it.onShare, it.onDelete, onMap = it.onMap, onToggleMap = it.onToggleMap)
+            TrackMenu(
+                it.onRename,
+                it.onShare,
+                it.onDelete,
+                onMap = it.onMap,
+                onToggleMap = it.onToggleMap,
+                onFollowReverse = it.onFollowReverse,
+            )
         }
         onClose?.let {
             IconButton(onClick = it) {

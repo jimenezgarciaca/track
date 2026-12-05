@@ -42,6 +42,8 @@ sealed interface RecordingState {
         val follow: FollowStatus? = null,
         /** Fixes replay the followed track instead of coming from the GPS. */
         val simulated: Boolean = false,
+        /** The followed track is walked from its end to its start. */
+        val followReversed: Boolean = false,
     ) : RecordingState {
         /** Shared by the sheet and the notification, so they agree. */
         val status: RecordingStatus
@@ -107,11 +109,16 @@ class RecordingController(context: Context, private val locationSource: Location
     /** Not cached: location can be toggled at any time. */
     val isGpsEnabled: Boolean get() = locationSource.isGpsEnabled
 
-    /** Following [followId] if given; [simulate] replays that track instead of reading the GPS. */
-    fun start(followId: Long? = null, simulate: Boolean = false) = send(RecordingService.ACTION_START) {
-        followId?.let { putExtra(RecordingService.EXTRA_FOLLOW, it) }
-        putExtra(RecordingService.EXTRA_SIMULATE, simulate && followId != null)
-    }
+    /**
+     * Following [followId] if given, from its end if [reverse]; [simulate] replays that track
+     * instead of reading the GPS.
+     */
+    fun start(followId: Long? = null, simulate: Boolean = false, reverse: Boolean = false) =
+        send(RecordingService.ACTION_START) {
+            followId?.let { putExtra(RecordingService.EXTRA_FOLLOW, it) }
+            putExtra(RecordingService.EXTRA_SIMULATE, simulate && followId != null)
+            putExtra(RecordingService.EXTRA_REVERSE, reverse && followId != null)
+        }
     fun pause() = send(RecordingService.ACTION_PAUSE)
     fun resume() = send(RecordingService.ACTION_RESUME)
 

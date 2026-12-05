@@ -30,6 +30,7 @@ fun TrackMenu(
     trackTitle: String? = null,
     onMap: Boolean = false,
     onToggleMap: (() -> Unit)? = null,
+    onFollowReverse: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
 
@@ -58,6 +59,7 @@ fun TrackMenu(
         // Composed only when open; per-row menu setup adds up in a list.
         if (open) {
             DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
+                onFollowReverse?.let { Item(R.string.follow_reverse, it) }
                 onToggleMap?.let { Item(if (onMap) R.string.track_hide else R.string.track_keep_shown, it) }
                 Item(R.string.action_rename, onRename)
                 Item(R.string.library_share, onShare)

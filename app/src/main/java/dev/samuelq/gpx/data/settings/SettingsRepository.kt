@@ -19,6 +19,8 @@ data class Settings(
     val routeColorsDark: List<Int> = RouteColors.DARK,
     /** While following, the direction of travel is up. */
     val turnToHeading: Boolean = true,
+    /** SAF tree each saved recording is copied to; null for none. */
+    val backupFolder: String? = null,
 )
 
 /** Light or dark, or the system's. Stored by name. */
@@ -103,6 +105,10 @@ class SettingsRepository(context: Context) {
 
     fun setTurnToHeading(turn: Boolean) = update { putBoolean(KEY_TURN_TO_HEADING, turn) }
 
+    fun setBackupFolder(tree: String?) = update {
+        if (tree == null) remove(KEY_BACKUP_FOLDER) else putString(KEY_BACKUP_FOLDER, tree)
+    }
+
     /** Null restores the default. Keyed by the slot's name, which is never renamed. */
     fun setRouteColor(dark: Boolean, slot: RouteColor, argb: Int?) = update {
         val key = routeColorKey(dark, slot)
@@ -133,6 +139,7 @@ class SettingsRepository(context: Context) {
         routeColorsLight = readRouteColors(dark = false),
         routeColorsDark = readRouteColors(dark = true),
         turnToHeading = prefs.getBoolean(KEY_TURN_TO_HEADING, Settings().turnToHeading),
+        backupFolder = prefs.getString(KEY_BACKUP_FOLDER, null),
     )
 
     private fun readRouteColors(dark: Boolean): List<Int> {
@@ -149,6 +156,7 @@ class SettingsRepository(context: Context) {
         const val KEY_LAST_RECORDING_CATEGORY = "last_recording_category"
         const val KEY_THEME = "theme"
         const val KEY_TURN_TO_HEADING = "turn_to_heading"
+        const val KEY_BACKUP_FOLDER = "backup_folder"
 
         fun routeColorKey(dark: Boolean, slot: RouteColor) = "route_color_${if (dark) "dark" else "light"}_${slot.name}"
     }

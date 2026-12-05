@@ -16,6 +16,7 @@ import dev.samuelq.gpx.data.settings.AppTheme
 import dev.samuelq.gpx.data.settings.Settings
 import dev.samuelq.gpx.data.settings.SettingsRepository
 import dev.samuelq.gpx.data.track.RouteColor
+import dev.samuelq.gpx.data.track.TrackRepository
 import dev.samuelq.gpx.di.appContainer
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 sealed interface SettingsNotice
+
+/** [copied] tracks written to the backup folder; the rest were there already. */
+class BackedUp(val copied: Int) : SettingsNotice
 
 /** [imported] of [total] maps picked together; a lone map gets a [SettingsMessage]. */
 class MapsImported(val imported: Int, val total: Int) : SettingsNotice
@@ -40,9 +44,14 @@ enum class SettingsMessage(@param:StringRes val text: Int) : SettingsNotice {
     MapExportFailed(R.string.settings_maps_export_failed),
     MapRenameFailed(R.string.settings_maps_rename_failed),
     NoBrowser(R.string.settings_maps_no_browser),
+    BackupFailed(R.string.backup_failed),
 }
 
-class SettingsViewModel(private val repository: SettingsRepository, private val mapStore: MapStore) : ViewModel() {
+class SettingsViewModel(
+    private val repository: SettingsRepository,
+    private val mapStore: MapStore,
+    private val tracks: TrackRepository,
+) : ViewModel() {
 
     val settings: StateFlow<Settings> = repository.settings
 
@@ -101,6 +110,21 @@ class SettingsViewModel(private val repository: SettingsRepository, private val 
 
     fun commitDeleteMap(map: OfflineMap) = mapStore.commitDelete(map)
 
+    fun setBackupFolder(tree: String?) = repository.setBackupFolder(tree)
+
+    /** Copies every track not already in the backup folder. */
+    fun backUpAll() {
+        val folder = settings.value.backupFolder ?: return
+        viewModelScope.launch {
+            _messages.send(
+                tracks.backUp(tracks.allIds(), Uri.parse(folder), skipExisting = true).fold(
+                    onSuccess = ::BackedUp,
+                    onFailure = { SettingsMessage.BackupFailed },
+                ),
+            )
+        }
+    }
+
     fun reportNoBrowser() {
         viewModelScope.launch { _messages.send(SettingsMessage.NoBrowser) }
     }
@@ -111,6 +135,7 @@ class SettingsViewModel(private val repository: SettingsRepository, private val 
                 SettingsViewModel(
                     repository = appContainer.settingsRepository,
                     mapStore = appContainer.mapStore,
+                    tracks = appContainer.trackRepository,
                 )
             }
         }

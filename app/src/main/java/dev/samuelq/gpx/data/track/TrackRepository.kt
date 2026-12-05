@@ -231,6 +231,25 @@ class TrackRepository(
         }.recoverFailure()
     }
 
+    /**
+     * Copies tracks into the SAF folder [tree] for safekeeping. With [skipExisting], a track whose
+     * file name is already there is left alone, so copying everything again adds only what's new.
+     * Returns how many were written.
+     */
+    suspend fun backUp(ids: Collection<Long>, tree: Uri, skipExisting: Boolean): Result<Int> = withContext(io) {
+        runCancellable {
+            val present = if (skipExisting) childNames(tree).mapTo(HashSet()) { it.lowercase(Locale.ROOT) } else emptySet()
+            val names = dao.byIds(ids.toList())
+                .map { it.id to it.exportFileName }
+                .filter { (_, name) -> name.lowercase(Locale.ROOT) !in present }
+                .toMap()
+            if (names.isEmpty()) 0 else exportAll(names, tree).getOrThrow()
+        }.recoverFailure()
+    }
+
+    /** Every track's id, for copying them all. */
+    suspend fun allIds(): List<Long> = withContext(io) { dao.ids() }
+
     /** What [tree] already holds, so exports can be numbered around it. */
     private fun childNames(tree: Uri): List<String> {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(

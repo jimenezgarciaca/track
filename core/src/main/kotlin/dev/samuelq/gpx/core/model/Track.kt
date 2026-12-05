@@ -206,3 +206,10 @@ public class TrackPointsBuilder(capacity: Int = 256) {
         accuracies = accuracies.copyOf(capacity)
     }
 }
+
+/** The same points last to first, as one segment: a route to walk the other way. */
+public fun TrackPoints.reversedRoute(): TrackPoints {
+    val out = TrackPointsBuilder(capacity = maxOf(1, size))
+    for (i in size - 1 downTo 0) out.add(latitude(i), longitude(i), elevation(i), timeMillis(i), accuracy(i))
+    return out.build()
+}

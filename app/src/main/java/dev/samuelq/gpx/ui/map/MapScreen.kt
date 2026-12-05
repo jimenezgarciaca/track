@@ -154,6 +154,12 @@ fun MapScreen(
 
     val palette = routePalette()
     val darkMap = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    // The followed track and which way round, apart from the per-second recording state.
+    val followedRoute by remember {
+        derivedStateOf {
+            (recording.value as? RecordingState.Active)?.let { active -> active.followId?.let { it to active.followReversed } }
+        }
+    }
     val recordingSlot by remember {
         derivedStateOf { (recording.value as? RecordingState.Active)?.colorSlot ?: 0 }
     }
@@ -203,10 +209,11 @@ fun MapScreen(
     )
     // The track to follow, set just before asking, as the request takes no arguments.
     var followRequest by remember { mutableStateOf<Long?>(null) }
+    var followReverse by remember { mutableStateOf(false) }
     val requestFollow = rememberLocationRequest(
         LocationUse.Record,
         isGpsEnabled = { recorder.isGpsEnabled },
-        onGranted = { followRequest?.let { recorder.start(followId = it) } },
+        onGranted = { followRequest?.let { recorder.start(followId = it, reverse = followReverse) } },
         say = ::say,
     )
     val showLocation = rememberLocationRequest(
@@ -607,6 +614,12 @@ fun MapScreen(
                 },
                 onFollow = {
                     followRequest = entity.id
+                    followReverse = false
+                    requestFollow()
+                },
+                onFollowReverse = {
+                    followRequest = entity.id
+                    followReverse = true
                     requestFollow()
                 },
                 // Needs the location permission all the same: it runs as a recording.
@@ -728,6 +741,10 @@ fun MapScreen(
                     focusedTrackId = if (isRecording) LIVE_TRACK_ID else focusedTrack?.id,
                     selectedIndex = screen.selectedIndex,
                     trim = null,
+                    directions = buildMap {
+                        focusedTrack?.id?.let { put(it, false) }
+                        followedRoute?.let { (id, reversed) -> put(id, reversed) }
+                    },
                     markerColor = when {
                         isRecording -> liveColor
                         focusedTrack != null -> focusedColor

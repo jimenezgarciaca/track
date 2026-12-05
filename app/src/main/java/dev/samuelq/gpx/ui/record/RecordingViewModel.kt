@@ -39,7 +39,8 @@ class RecordingViewModel(private val controller: RecordingController, tracks: Tr
     /** Not cached: location can be toggled at any time. */
     val isGpsEnabled: Boolean get() = controller.isGpsEnabled
 
-    fun start(followId: Long? = null, simulate: Boolean = false) = controller.start(followId, simulate)
+    fun start(followId: Long? = null, simulate: Boolean = false, reverse: Boolean = false) =
+        controller.start(followId, simulate, reverse)
     fun pause() = controller.pause()
     fun resume() = controller.resume()
     fun requestStop() = controller.requestStop()

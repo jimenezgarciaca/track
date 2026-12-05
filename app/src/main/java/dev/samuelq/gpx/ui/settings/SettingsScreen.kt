@@ -1,5 +1,10 @@
 package dev.samuelq.gpx.ui.settings
 
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import android.provider.DocumentsContract
+import android.net.Uri
+import android.content.Intent
 import android.icu.text.ListFormatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -186,6 +191,22 @@ fun SettingsScreen(
         )
     }
 
+    // Kept across restarts: the folder is used whenever a recording is saved.
+    val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        tree ?: return@rememberLauncherForActivityResult
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching { context.contentResolver.takePersistableUriPermission(tree, flags) }
+            .onSuccess { viewModel.setBackupFolder(tree.toString()) }
+            .onFailure { viewModel.setBackupFolder(null) }
+    }
+    fun stopBackup() {
+        settings.backupFolder?.let { folder ->
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), flags) }
+        }
+        viewModel.setBackupFolder(null)
+    }
+
     fun openUrl(url: String) {
         if (!context.openUrl(url)) viewModel.reportNoBrowser()
     }
@@ -203,6 +224,7 @@ fun SettingsScreen(
                     )
                     else -> resources.getString(R.string.library_imported_some, message.imported, message.total)
                 }
+                is BackedUp -> resources.getQuantityString(R.plurals.backup_done, message.copied, message.copied)
             }
             launch { snackbars.say(text) }
         }
@@ -253,6 +275,16 @@ fun SettingsScreen(
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
+            SectionHeading(stringResource(R.string.backup_section))
+            BackupSection(
+                folder = settings.backupFolder,
+                onPick = { backupPicker.launch(null) },
+                onCopyAll = viewModel::backUpAll,
+                onStop = ::stopBackup,
+            )
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
             SectionHeading(stringResource(R.string.settings_section_about))
 
             AppHeader(onOpenCommit = { openUrl(COMMIT_URL + it) })
@@ -267,6 +299,37 @@ fun SettingsScreen(
         }
     }
 }
+
+/** Where saved recordings are copied, and copying everything there. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackupSection(folder: String?, onPick: () -> Unit, onCopyAll: () -> Unit, onStop: () -> Unit) {
+    Column(Modifier.padding(horizontal = EdgePadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.backup_explanation),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (folder == null) {
+            Button(onClick = onPick) { Text(stringResource(R.string.backup_pick)) }
+        } else {
+            Text(
+                text = stringResource(R.string.backup_folder, folderLabel(folder)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onCopyAll) { Text(stringResource(R.string.backup_copy_all)) }
+                TextButton(onClick = onPick) { Text(stringResource(R.string.backup_change)) }
+                TextButton(onClick = onStop) { Text(stringResource(R.string.backup_stop)) }
+            }
+        }
+    }
+}
+
+/** "Documents/Track" from a tree's document id, such as `primary:Documents/Track`. */
+private fun folderLabel(tree: String): String = runCatching {
+    DocumentsContract.getTreeDocumentId(Uri.parse(tree)).substringAfter(':').ifBlank { "/" }
+}.getOrDefault(tree)
 
 private const val REPO_URL = "https://github.com/jimenezgarciaca/track"
 private const val COMMIT_URL = "$REPO_URL/commits/"
