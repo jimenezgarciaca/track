@@ -49,10 +49,12 @@ See README.md for the source layout and the build, test, coverage and style comm
   `MigrationTest`), files under `filesDir`, settings keys, persisted enum names such as
   `RouteColor`'s, the WAL format and GPX output.
 - The launcher icon draws the basemap's water, vegetation and road colours and the blue route
-  slot; when those change, update its drawables and re-render
-  `fastlane/metadata/android/en-US/images/icon.png` from them.
-- Scope: a track recorder and viewer over an offline basemap, not a maps app. No routing,
-  tile fetching, search or turn-by-turn. Never intercept back at the root.
+  slot; when those change, update its drawables.
+- Scope: Track is a personal, minimal fork of Offline GPX. It loads, records and follows GPX
+  tracks over an offline basemap; following means distance left and off-route/wrong-way alerts
+  along a loaded track, not routing. No tile fetching, search, turn-by-turn or optional
+  features, and as few settings as possible. Never intercept back at the root.
+- The UI is in Spanish.
 
 ## Tests
 

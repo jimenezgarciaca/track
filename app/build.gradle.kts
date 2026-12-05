@@ -60,6 +60,10 @@ val gitHash: String = runCatching {
     }.standardOutput.asText.get().trim()
 }.getOrDefault("")
 
+// Firma del release: GitHub Actions deja el keystore en SIGNING_KEYSTORE_PATH.
+// Sin esa variable el release sale sin firmar, como en el proyecto original.
+val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
+
 android {
     namespace = "dev.samuelq.gpx"
     compileSdk {
@@ -69,14 +73,25 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.samuelq.gpx"
+        applicationId = "io.github.jimenezgarciaca.track"
         minSdk = libs.versions.minSdk.get().toInt()
         // AGP 9 defaults this to compileSdk; pinned so a compileSdk bump can't change behaviour.
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 1
+        versionName = "0.1.0"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "track"
+                keyPassword = System.getenv("SIGNING_STORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -91,6 +106,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
