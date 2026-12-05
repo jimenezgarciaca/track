@@ -144,7 +144,7 @@ class MapViewModel(
     private var requested: TrackRef? = null
     private var focusJob: Job? = null
 
-    /** Only the open track is drawn, and the followed one while recording. */
+    /** Drawn besides the tracks marked for the map: the open one, and the followed one while recording. */
     private val openId = MutableStateFlow<Long?>(null)
     private val followId = controller.state
         .map { (it as? RecordingState.Active)?.followId }
@@ -166,7 +166,7 @@ class MapViewModel(
         // `update` at every writer: a non-atomic read-modify-write lost renames during geometry loads.
         viewModelScope.launch {
             combine(repository.tracks, openId, followId) { all, open, followed ->
-                all.filter { it.id == open || it.id == followed }
+                all.filter { it.visible || it.id == open || it.id == followed }
             }.collect { entities ->
                 _state.update { it.copy(entities = entities, loading = true) }
                 loadMissing(entities)
@@ -317,6 +317,11 @@ class MapViewModel(
     }
 
     private fun nameOf(id: Long): String = _state.value.entity(id)?.title.orEmpty()
+
+    /** Whether [id] stays on the map when it isn't open. */
+    fun setVisible(id: Long, visible: Boolean) {
+        viewModelScope.launch { repository.setVisible(id, visible) }
+    }
 
     /** Undoable until [commitDelete]; see [TrackRepository.deleteLater]. */
     fun delete(id: Long) = repository.deleteLater(listOf(id))

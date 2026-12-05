@@ -96,6 +96,8 @@
     <!-- Only for two or more files, some imported. -->
     <string name="library_imported_some" tools:ignore="PluralsCandidate">Importados %1$d de %2$d archivos. El resto no se pudo importar.</string>
     <string name="library_more">Más opciones</string>
+    <string name="library_map_show_all">Mostrar todas en el mapa</string>
+    <string name="library_map_hide_all">Quitar todas del mapa</string>
     <string name="library_open_on_map">Abrir en el mapa</string>
     <string name="library_rename_failed">No se pudo cambiar el nombre.</string>
     <string name="library_rename_label">Nombre de la ruta (opcional)</string>
@@ -318,7 +320,7 @@
     <string name="track_error_invalid">Este archivo no es un GPX válido.</string>
     <string name="track_error_unreadable">No se pudo leer ese archivo.</string>
     <string name="track_hidden">Ocultada “%1$s”.</string>
-    <string name="track_hide">Ocultar</string>
+    <string name="track_hide">Quitar del mapa</string>
     <string name="track_keep_shown">Mantener en el mapa</string>
     <string name="track_loading">Leyendo ruta…</string>
     <string name="track_manage">Opciones de la ruta</string>

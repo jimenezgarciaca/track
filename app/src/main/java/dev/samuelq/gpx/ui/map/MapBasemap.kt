@@ -87,7 +87,7 @@ internal suspend fun Map.attachBasemap(
     }
     maps.forEach {
         land.add(boxDrawable(it, landStyle))
-        outline.add(outlineDrawable(it, outlineStyle))
+        // No outline: overlapping files drew stray rectangles across the map.
     }
     land.update()
     outline.update()

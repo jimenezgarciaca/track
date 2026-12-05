@@ -583,10 +583,16 @@ fun MapScreen(
 
     // Null until a new import's row arrives.
     val actions = focusedTrack?.let { state.entity(it.id) }?.let { entity ->
-        remember(entity.id, entity.trackName, entity.startedAtEpochMillis, screen) {
+        remember(entity.id, entity.trackName, entity.startedAtEpochMillis, entity.visible, screen) {
             TrackActions(
                 onRename = { screen.renamingId = entity.id },
                 onShare = { scope.launch { context.shareTrack(entity, viewModel.fileToShare(entity)) } },
+                onMap = entity.visible,
+                onToggleMap = {
+                    viewModel.setVisible(entity.id, !entity.visible)
+                    // Off the map closes it, else it stays drawn as the open track.
+                    if (entity.visible) viewModel.focus(null)
+                },
                 onDelete = {
                     // Unfocus first so the sheet doesn't show a deleted row.
                     viewModel.focus(null)

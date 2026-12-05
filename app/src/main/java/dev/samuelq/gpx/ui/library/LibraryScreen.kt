@@ -3,6 +3,7 @@ package dev.samuelq.gpx.ui.library
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -22,11 +26,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,6 +101,12 @@ fun LibraryScreen(
                     IconButton(onClick = import) {
                         Icon(painterResource(R.drawable.ic_add), stringResource(R.string.library_import))
                     }
+                    listing?.tracks?.takeIf { it.isNotEmpty() }?.let { tracks ->
+                        MapAllMenu(
+                            onShowAll = { viewModel.changeVisibility(tracks.map { it.id }.toSet(), BulkVisibility.SHOW) },
+                            onHideAll = { viewModel.changeVisibility(tracks.map { it.id }.toSet(), BulkVisibility.HIDE) },
+                        )
+                    }
                 },
             )
         },
@@ -111,7 +124,11 @@ fun LibraryScreen(
             }
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                 items(tracks, key = TrackEntity::id) { track ->
-                    TrackRow(track, onOpen = { onOpenTrack(track.id) })
+                    TrackRow(
+                        track,
+                        onOpen = { onOpenTrack(track.id) },
+                        onToggleMap = { viewModel.setVisible(track.id, !track.visible) },
+                    )
                     HorizontalDivider()
                 }
             }
@@ -119,9 +136,36 @@ fun LibraryScreen(
     }
 }
 
-/** Name, then when, how far and how long. */
+/** Show every track on the map, or none. */
 @Composable
-private fun TrackRow(track: TrackEntity, onOpen: () -> Unit) {
+private fun MapAllMenu(onShowAll: () -> Unit, onHideAll: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.library_more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.library_map_show_all)) },
+                onClick = {
+                    open = false
+                    onShowAll()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.library_map_hide_all)) },
+                onClick = {
+                    open = false
+                    onHideAll()
+                },
+            )
+        }
+    }
+}
+
+/** Name, then when, how far and how long; the box keeps it on the map. */
+@Composable
+private fun TrackRow(track: TrackEntity, onOpen: () -> Unit, onToggleMap: () -> Unit) {
     val formatters = LocalFormatters.current
     val details = remember(track, formatters) {
         // An unnamed recording's title is already its date.
@@ -134,6 +178,14 @@ private fun TrackRow(track: TrackEntity, onOpen: () -> Unit) {
     ListItem(
         headlineContent = { Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(details) },
+        trailingContent = {
+            val label = stringResource(R.string.library_show_on_map, track.title)
+            Checkbox(
+                checked = track.visible,
+                onCheckedChange = { onToggleMap() },
+                modifier = Modifier.semantics { contentDescription = label },
+            )
+        },
         modifier = Modifier.clickable(onClickLabel = stringResource(R.string.library_open_on_map), onClick = onOpen),
     )
 }

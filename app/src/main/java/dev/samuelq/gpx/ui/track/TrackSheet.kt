@@ -109,6 +109,9 @@ class TrackActions(
     val onRename: () -> Unit,
     val onShare: () -> Unit,
     val onDelete: () -> Unit,
+    /** Kept on the map when closed, so it can be compared with others. */
+    val onMap: Boolean,
+    val onToggleMap: () -> Unit,
     /** Starts a recording that follows this track. */
     val onFollow: () -> Unit,
     /** As [onFollow], but replaying the track instead of reading the GPS, to try following out. */
@@ -407,7 +410,7 @@ private fun SheetTitle(
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         actions?.let {
-            TrackMenu(it.onRename, it.onShare, it.onDelete)
+            TrackMenu(it.onRename, it.onShare, it.onDelete, onMap = it.onMap, onToggleMap = it.onToggleMap)
         }
         onClose?.let {
             IconButton(onClick = it) {

@@ -122,7 +122,8 @@ object MapRenderTheme {
         zoomedLine(
             selector = """<rule e="way" k="highway" v="$MAJOR_ROADS">""",
             stroke = land.shifted(0.45f, dark).css(),
-            stops = listOf(9 to 0.5f, 13 to 2f, 18 to 10f),
+            // From z6: zoomed out, files carry only the main roads, and without them the map is just names.
+            stops = listOf(6 to 0.3f, 9 to 0.5f, 13 to 2f, 18 to 10f),
         )
 
         // Tighter dash than a path's so the two don't read alike. No subway: it's underground.
