@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -152,6 +153,7 @@ fun MapScreen(
     val position by location.position.collectAsStateWithLifecycle()
 
     val palette = routePalette()
+    val darkMap = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val recordingSlot by remember {
         derivedStateOf { (recording.value as? RecordingState.Active)?.colorSlot ?: 0 }
     }
@@ -752,9 +754,19 @@ fun MapScreen(
                     sheetHeight = sheetCover,
                     panelWidth = panelCover,
                     // Distinct from land so ground no file covers reads as empty.
+                    // Dark: grey land over a darker outside, as near-black land under green woods
+                    // made every clearing a black hole.
                     basemapStyle = BasemapStyle(
-                        background = MaterialTheme.colorScheme.surfaceContainerLow,
-                        land = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        background = if (darkMap) {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        land = if (darkMap) {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLowest
+                        },
                         label = MaterialTheme.colorScheme.onSurface,
                         contourLabels = LocalFormatters.current.units == UnitSystem.METRIC,
                     ),

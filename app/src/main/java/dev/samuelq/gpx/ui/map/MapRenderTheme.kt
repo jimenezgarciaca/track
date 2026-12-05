@@ -168,16 +168,14 @@ object MapRenderTheme {
             )
         }
 
-        caption("natural", "water", label, background, minZoom = 10, size = fontSize(12, scale), priority = 10)
-        caption(
-            "place",
-            "city|town|village|hamlet|locality",
-            label,
-            background,
-            minZoom = 6,
-            size = fontSize(14, scale),
-            priority = 20,
-        )
+        // Each kind of place from its own zoom, bigger places first, so a zoom level shows a steady
+        // set rather than whichever names won the space. Localities (named spots with no
+        // houses) crowded the hills from afar, so only close in.
+        caption("place", "city|town", label, background, minZoom = 6, size = fontSize(14, scale), priority = 20)
+        caption("place", "village", label, background, minZoom = 11, size = fontSize(13, scale), priority = 18)
+        caption("place", "hamlet", label, background, minZoom = 13, size = fontSize(12, scale), priority = 16)
+        caption("natural", "water", label, background, minZoom = 13, size = fontSize(12, scale), priority = 10)
+        caption("place", "locality", label, background, minZoom = 15, size = fontSize(11, scale), priority = 8)
 
         // Trail names win every collision: "which trail is this" is the app's core question.
         append("""<rule e="way" k="highway" v="*" zoom-min="14">""")
@@ -259,7 +257,8 @@ object MapRenderTheme {
 
     internal fun waterBlue(dark: Boolean) = if (dark) "#16323f" else "#a6cbe3"
 
-    internal fun greenVegetation(dark: Boolean) = if (dark) "#1e3220" else "#d5e9cf"
+    /** Dark: close to the land's grey, so a patchwork of woods and clearings doesn't read as noise. */
+    internal fun greenVegetation(dark: Boolean) = if (dark) "#202c22" else "#d5e9cf"
 
     /**
      * Trail brown. The dark variant is much darker: roads step toward white in dark mode, and
