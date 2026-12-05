@@ -176,6 +176,10 @@ private fun FollowLine(follow: FollowStatus?) {
         ?: stringResource(R.string.follow_waiting)
     val warning = when {
         follow == null -> null
+        follow.approachMeters != null -> stringResource(
+            R.string.follow_approach,
+            formatters.meters(follow.approachMeters ?: 0.0),
+        )
         follow.offRoute -> stringResource(
             R.string.follow_off_route,
             formatters.meters(follow.offRouteMeters ?: 0.0),
@@ -195,7 +199,7 @@ private fun FollowLine(follow: FollowStatus?) {
         Text(
             text = it,
             style = MaterialTheme.typography.titleMedium,
-            color = if (follow != null && follow.arrived && !follow.offRoute && !follow.wrongWay) {
+            color = if (follow != null && !follow.offRoute && !follow.wrongWay) {
                 MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.error

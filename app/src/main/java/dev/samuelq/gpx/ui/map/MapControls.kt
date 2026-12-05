@@ -235,17 +235,22 @@ internal fun LocationButton(
 internal fun CompassButton(
     /** VTM's bearing; read only here and in drawing, so a turn doesn't recompose the screen. */
     bearing: FloatState,
+    /** North up is fixed: the map neither turns with the heading nor with two fingers. */
+    northLocked: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val turned by remember { derivedStateOf { kotlin.math.abs(bearing.floatValue) >= TURNED_DEGREES } }
-    if (!turned) return
-    val label = stringResource(R.string.map_north_up)
+    // Always shown, so north up can be fixed before the map ever turns.
+    val label = stringResource(if (northLocked) R.string.map_north_unlock else R.string.map_north_lock)
     Surface(
         onClick = onClick,
         modifier = modifier.size(40.dp).semantics { contentDescription = label },
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (northLocked) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
         shadowElevation = 2.dp,
     ) {
         // A positive bearing turns the map, and so north, anticlockwise.
@@ -260,5 +265,4 @@ internal fun CompassButton(
     }
 }
 
-/** Less is north up to the eye, and the button would flicker in and out with the compass. */
-private const val TURNED_DEGREES = 0.5f
+

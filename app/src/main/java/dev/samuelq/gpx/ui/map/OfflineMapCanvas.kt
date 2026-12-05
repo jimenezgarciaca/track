@@ -448,8 +448,8 @@ internal fun OfflineMapCanvas(
         followedNow.set(followed)
         // Zooms pivot on the view's centre then, so the followed point drifts least.
         map.eventLayer.setFixOnCenter(followed != null)
-        // The heading turns it then; a twist mid-pinch would fight it.
-        map.eventLayer.enableRotation(!turning)
+        // The heading turns it then; a twist mid-pinch would fight it. North fixed: never.
+        map.eventLayer.enableRotation(!turning && turnToHeading)
     }
 
     // Each frame of a sheet's slide, or the point jumps to the new centre at the next turn.

@@ -829,10 +829,12 @@ fun MapScreen(
                 if (hasContent || isRecording) {
                     CompassButton(
                         bearing = bearing,
-                        // Following turns the map to the heading, so north up leaves it.
+                        northLocked = !settings.turnToHeading,
+                        // Fixing north turns the map back and keeps it there, following or not.
                         onClick = {
-                            screen.stopFollowing()
-                            mapController.turnNorthUp()
+                            val lock = settings.turnToHeading
+                            viewModel.setTurnToHeading(!lock)
+                            if (lock) mapController.turnNorthUp()
                         },
                         modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
                     )

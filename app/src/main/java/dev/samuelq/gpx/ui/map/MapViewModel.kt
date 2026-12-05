@@ -106,6 +106,11 @@ class MapViewModel(
 
     val settings: StateFlow<Settings> = settings.settings
 
+    private val settingsRepository = settings
+
+    /** False fixes north up: the map then never turns. */
+    fun setTurnToHeading(turn: Boolean) = settingsRepository.setTurnToHeading(turn)
+
     private val _state = MutableStateFlow(MapUiState())
     internal val state: StateFlow<MapUiState> = _state.asStateFlow()
 

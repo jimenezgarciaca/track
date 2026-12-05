@@ -16,6 +16,8 @@ public data class FollowStatus(
     val wrongWay: Boolean,
     /** Within [RouteFollower.ARRIVED_METERS] of the end, on the route. */
     val arrived: Boolean,
+    /** Distance to the route until it's first reached; null after. No warnings before then. */
+    val approachMeters: Double? = null,
 ) {
     public val remainingMeters: Double get() = (totalMeters - alongMeters).coerceAtLeast(0.0)
     public val offRoute: Boolean get() = offRouteMeters != null
@@ -53,6 +55,9 @@ public class RouteFollower(route: TrackPoints) {
     private var offRoute = false
     private var farFixes = 0
 
+    /** The route has been reached; until then, starting away from it isn't being off it. */
+    private var joined = false
+
     public var status: FollowStatus? = null
         private set
 
@@ -64,8 +69,9 @@ public class RouteFollower(route: TrackPoints) {
         // On or near the route: the match that best continues from the last.
         val match = if (near.isEmpty()) nearest else pick(near)
 
+        if (!joined && match.distance <= BACK_METERS) joined = true
         if (match.distance > OFF_METERS) farFixes++ else farFixes = 0
-        offRoute = when {
+        offRoute = joined && when {
             !offRoute && farFixes >= OFF_FIXES -> true
             offRoute && match.distance <= BACK_METERS -> false
             else -> offRoute
@@ -96,7 +102,8 @@ public class RouteFollower(route: TrackPoints) {
             alongMeters = progress,
             offRouteMeters = match.distance.takeIf { offRoute },
             wrongWay = wrongWay && !offRoute,
-            arrived = !offRoute && totalMeters - progress <= ARRIVED_METERS,
+            arrived = joined && !offRoute && totalMeters - progress <= ARRIVED_METERS,
+            approachMeters = match.distance.takeIf { !joined },
         ).also { status = it }
     }
 

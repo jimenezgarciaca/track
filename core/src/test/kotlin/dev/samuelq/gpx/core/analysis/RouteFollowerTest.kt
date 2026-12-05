@@ -108,6 +108,25 @@ class RouteFollowerTest {
     }
 
     @Test
+    fun startingAwayFromTheRouteWarnsOfNothingUntilItIsReached() {
+        val follower = RouteFollower(route(0.0 to 0.0, 1000.0 to 0.0))
+        repeat(5) {
+            val status = follower.go(0.0, 300.0 - it * 20)
+            assertFalse(status.offRoute)
+            assertNotNull(status.approachMeters)
+        }
+        assertEquals(220.0, assertNotNull(follower.go(0.0, 220.0).approachMeters), 2.0)
+
+        val joined = follower.go(10.0, 5.0)
+        assertNull(joined.approachMeters)
+        assertFalse(joined.offRoute)
+
+        follower.go(20.0, 100.0)
+        follower.go(30.0, 100.0)
+        assertTrue(follower.go(40.0, 100.0).offRoute)
+    }
+
+    @Test
     fun anEmptyRouteNeverFails() {
         val status = RouteFollower(TrackPoints.EMPTY).update(40.0, -4.0)
         assertEquals(0.0, status.totalMeters)

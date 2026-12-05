@@ -161,6 +161,8 @@
     <string name="map_stop_following">Dejar de seguir mi ubicación</string>
     <string name="map_stop_location">Dejar de mostrar la ubicación</string>
     <string name="map_north_up">Norte arriba</string>
+    <string name="map_north_lock">Fijar el norte arriba</string>
+    <string name="map_north_unlock">Dejar girar el mapa</string>
     <string name="map_none_shown">Ninguna ruta visible</string>
     <string name="map_scale">Escala del mapa: %1$s</string>
     <string name="map_show_all">Ver todas las rutas</string>
@@ -238,6 +240,8 @@
     <!-- %1$s is a distance. -->
     <string name="follow_remaining">Quedan %1$s</string>
     <string name="follow_waiting">Buscando la ruta…</string>
+    <!-- Before the route is first reached; %1$s is the distance to it. -->
+    <string name="follow_approach">A %1$s de la ruta</string>
     <!-- %1$s is the distance to the route. -->
     <string name="follow_off_route">Fuera de ruta, a %1$s</string>
     <string name="follow_off_route_alert">Fuera de ruta</string>
