@@ -82,7 +82,7 @@ internal fun OfflineMapCanvas(
     /** A trim being set up on [focusedTrackId], whose route in [routes] is then only the part kept; its ends are marked. */
     trim: TrimMarks?,
     /** Routes to mark with direction chevrons, by track id: true for one walked from its end. */
-    directions: Map<Long, Boolean> = emptyMap(),
+    directions: kotlin.collections.Map<Long, Boolean> = emptyMap(),
     /** [focusedTrackId]'s colour, for its selected point and its [trackWaypoints]. */
     markerColor: Color,
     /** Whether to mark [liveRoute]'s last point. */
