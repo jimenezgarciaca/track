@@ -59,11 +59,9 @@ public class RouteFollower(route: TrackPoints) {
     /** Matches a new position; returns the status, also kept in [status]. */
     public fun update(latitude: Double, longitude: Double): FollowStatus {
         if (size == 0) return FollowStatus(0.0, 0.0, null, wrongWay = false, arrived = false).also { status = it }
-        val candidates = matches(latitude, longitude)
-        val nearest = candidates.minBy { it.distance }
+        val (nearest, near) = matches(latitude, longitude)
 
         // On or near the route: the match that best continues from the last.
-        val near = candidates.filter { it.distance <= OFF_METERS }
         val match = if (near.isEmpty()) nearest else pick(near)
 
         if (match.distance > OFF_METERS) farFixes++ else farFixes = 0
@@ -117,15 +115,21 @@ public class RouteFollower(route: TrackPoints) {
 
     private class Match(val along: Double, val distance: Double)
 
-    /** The closest point of each segment, plus a lone point's own. */
-    private fun matches(latitude: Double, longitude: Double): List<Match> {
+    /**
+     * The nearest point on the route, and the closest point of each segment within
+     * [OFF_METERS]. Only those are kept: this runs every fix over every segment.
+     */
+    private fun matches(latitude: Double, longitude: Double): Pair<Match, List<Match>> {
         if (size == 1) {
-            return listOf(Match(0.0, haversineMeters(latitude, longitude, latitudes[0], longitudes[0])))
+            val only = Match(0.0, haversineMeters(latitude, longitude, latitudes[0], longitudes[0]))
+            return only to listOf(only).filter { it.distance <= OFF_METERS }
         }
         // Flat metres around the position: fine at the scale of a route segment.
         val metersPerDegreeLat = METERS_PER_DEGREE
         val metersPerDegreeLon = METERS_PER_DEGREE * cos(Math.toRadians(latitude))
-        val out = ArrayList<Match>(size - 1)
+        val near = ArrayList<Match>()
+        var nearestAlong = 0.0
+        var nearestDistance = Double.MAX_VALUE
         for (i in 0 until size - 1) {
             val ax = (longitudes[i] - longitude) * metersPerDegreeLon
             val ay = (latitudes[i] - latitude) * metersPerDegreeLat
@@ -138,10 +142,15 @@ public class RouteFollower(route: TrackPoints) {
             val t = if (lengthSquared == 0.0) 0.0 else (-(ax * dx + ay * dy) / lengthSquared).coerceIn(0.0, 1.0)
             val px = ax + t * dx
             val py = ay + t * dy
-            val segment = cumulative[i + 1] - cumulative[i]
-            out += Match(cumulative[i] + t * segment, sqrt(px * px + py * py))
+            val distance = sqrt(px * px + py * py)
+            val along = cumulative[i] + t * (cumulative[i + 1] - cumulative[i])
+            if (distance < nearestDistance) {
+                nearestDistance = distance
+                nearestAlong = along
+            }
+            if (distance <= OFF_METERS) near += Match(along, distance)
         }
-        return out
+        return Match(nearestAlong, nearestDistance) to near
     }
 
     public companion object {

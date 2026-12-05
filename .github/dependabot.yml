@@ -1,0 +1,8 @@
+# Solo las acciones: las dependencias de Gradle están fijadas en gradle/verification-metadata.xml
+# y un PR de Dependabot fallaría sin actualizar ese fichero.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
