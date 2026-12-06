@@ -74,7 +74,7 @@ class ScreensTest {
         try {
             settle()
             // A cold start draws the basemap's first tiles slowly.
-            Thread.sleep(6_000)
+            settle()
             shot("1-mapa-$theme")
 
             compose.onNodeWithContentDescription(string(R.string.library_title)).performClick()
@@ -87,8 +87,11 @@ class ScreensTest {
             shot("3-ruta-$theme")
 
             compose.onNodeWithText(string(R.string.follow_start)).performTouchInput { longClick() }
-            // The replay runs at about 10 m/s.
-            Thread.sleep(20_000)
+            // The replay runs at about 10 m/s. Compose draws only as the test clock advances.
+            repeat(20) {
+                Thread.sleep(1_000)
+                compose.waitForIdle()
+            }
             shot("4-siguiendo-$theme")
             container.recordingController.discard(TrackLabel("", ""))
             waitFor(message = "recording stopped") {
@@ -157,8 +160,10 @@ class ScreensTest {
 
     /** Compose idle, then time for map tiles to draw. */
     private fun settle() {
-        compose.waitForIdle()
-        Thread.sleep(6_000)
+        repeat(6) {
+            compose.waitForIdle()
+            Thread.sleep(1_000)
+        }
         compose.waitForIdle()
     }
 
