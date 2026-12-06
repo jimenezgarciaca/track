@@ -58,6 +58,8 @@ class ScreensTest {
     fun screens() {
         val map = runCatching { instrumentation.context.assets.open(MAP_ASSET).use { it.readBytes() } }.getOrNull()
         assumeTrue("needs $MAP_ASSET in the test assets", map != null)
+        // The app's own locale, as Spanish users get it; the system's stays as it is.
+        shell("cmd locale set-app-locales ${targetContext.packageName} --locales es-ES")
         seed(map!!)
         for (dark in listOf(false, true)) {
             shell("cmd uimode night ${if (dark) "yes" else "no"}")
