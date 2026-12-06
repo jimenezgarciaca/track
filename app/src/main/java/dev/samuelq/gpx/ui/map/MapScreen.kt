@@ -729,6 +729,7 @@ fun MapScreen(
                     focusedTrackId = if (isRecording) LIVE_TRACK_ID else focusedTrack?.id,
                     selectedIndex = screen.selectedIndex,
                     trim = null,
+                    followedTrackId = followedRoute?.first,
                     directions = buildMap {
                         focusedTrack?.id?.let { put(it, false) }
                         followedRoute?.let { (id, reversed) -> put(id, reversed) }

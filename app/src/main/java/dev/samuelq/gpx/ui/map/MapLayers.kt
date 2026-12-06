@@ -152,11 +152,16 @@ internal class RouteStyles(density: Density) {
  * Not wider, which would cover more of the map under it. While recording, all of them are
  * dimmed: the recording is in a layer of its own above.
  */
-internal fun List<RouteOverlay>.toLines(styles: RouteStyles, focusedId: Long? = null): List<LineDrawable> {
+internal fun List<RouteOverlay>.toLines(
+    styles: RouteStyles,
+    focusedId: Long? = null,
+    /** The route being followed: drawn as focused, under the recording, never dimmed. */
+    followedId: Long? = null,
+): List<LineDrawable> {
     val out = ArrayList<LineDrawable>()
     val focusing = focusedId == LIVE_TRACK_ID || (focusedId != null && any { it.trackId == focusedId })
     forEachIndexed { index, route ->
-        val focused = focusing && route.trackId == focusedId
+        val focused = focusing && (route.trackId == focusedId || route.trackId == followedId)
         // Within one priority VTM orders by spatial index, not insertion, so each route gets its own.
         val priority = if (focused) size else index
         val style = styles.of(if (focusing && !focused) route.color.copy(alpha = UNFOCUSED_ALPHA) else route.color)

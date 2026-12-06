@@ -83,6 +83,8 @@ internal fun OfflineMapCanvas(
     trim: TrimMarks?,
     /** Routes to mark with direction chevrons, by track id: true for one walked from its end. */
     directions: kotlin.collections.Map<Long, Boolean> = emptyMap(),
+    /** The track being followed, drawn undimmed while recording. */
+    followedTrackId: Long? = null,
     /** [focusedTrackId]'s colour, for its selected point and its [trackWaypoints]. */
     markerColor: Color,
     /** Whether to mark [liveRoute]'s last point. */
@@ -250,8 +252,8 @@ internal fun OfflineMapCanvas(
     val routeStyles = remember(density) { RouteStyles(density) }
 
     // Built off the main thread: a long track is hundreds of thousands of coordinates.
-    LaunchedEffect(routeLayer, routes, focusedTrackId) {
-        val built = withContext(Dispatchers.Default) { routes.toLines(routeStyles, focusedTrackId) }
+    LaunchedEffect(routeLayer, routes, focusedTrackId, followedTrackId) {
+        val built = withContext(Dispatchers.Default) { routes.toLines(routeStyles, focusedTrackId, followedTrackId) }
         routeLayer.replaceWith(built)
     }
 
