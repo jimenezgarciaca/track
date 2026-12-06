@@ -30,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SegmentedButton
@@ -171,11 +172,24 @@ fun TrackSheet(
         }
 
         actions?.let {
-            FollowButton(
-                onFollow = it.onFollow,
-                onSimulate = it.onSimulate,
-                modifier = Modifier.padding(horizontal = EdgePadding, vertical = 8.dp),
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = EdgePadding, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FollowButton(
+                    onFollow = it.onFollow,
+                    onSimulate = it.onSimulate,
+                    modifier = Modifier.weight(1f),
+                )
+                val reverse = stringResource(R.string.follow_reverse)
+                FilledTonalIconButton(
+                    onClick = it.onFollowReverse,
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = reverse },
+                ) {
+                    Icon(painterResource(R.drawable.ic_swap), contentDescription = null)
+                }
+            }
         }
     }
 }
@@ -190,7 +204,6 @@ private fun FollowButton(onFollow: () -> Unit, onSimulate: () -> Unit, modifier:
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = modifier
-            .fillMaxWidth()
             .clip(shape)
             .combinedClickable(
                 onClickLabel = stringResource(R.string.follow_start),
@@ -405,21 +418,14 @@ private fun SheetTitle(
         Spacer(Modifier.width(12.dp))
         Text(
             text = name,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             maxLines = if (isLargeText()) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         actions?.let {
-            TrackMenu(
-                it.onRename,
-                it.onShare,
-                it.onDelete,
-                onMap = it.onMap,
-                onToggleMap = it.onToggleMap,
-                onFollowReverse = it.onFollowReverse,
-            )
+            TrackMenu(it.onRename, it.onShare, it.onDelete, onMap = it.onMap, onToggleMap = it.onToggleMap)
         }
         onClose?.let {
             IconButton(onClick = it) {

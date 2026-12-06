@@ -87,6 +87,7 @@
     </plurals>
     <string name="library_hide_selected">Ocultar en el mapa</string>
     <string name="library_import">Importar ruta</string>
+    <string name="library_import_short">Importar</string>
     <string name="library_import_failed">No se pudo importar ese archivo.</string>
     <string name="library_import_none">No se pudo importar ninguno de esos archivos.</string>
     <plurals name="library_imported_all">

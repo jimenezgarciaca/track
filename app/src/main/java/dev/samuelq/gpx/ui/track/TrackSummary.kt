@@ -87,8 +87,10 @@ fun trackHeadline(stats: TrackStats, hasTime: Boolean, hasElevation: Boolean): L
         stats, hasTime, hasElevation, formatters, resources,
         distanceLabel, timeLabel, speedLabel, ascentLabel, descentLabel, pointsLabel,
     ) {
+        // What decides a walk: how far, how much climbing, how long. Speed is in the details.
         buildList {
             add(Stat(distanceLabel, formatters.distance(stats.distanceMeters)))
+            if (hasElevation) add(Stat(ascentLabel, formatters.meters(stats.ascentMeters)))
             if (hasTime) {
                 add(
                     Stat(
@@ -97,12 +99,9 @@ fun trackHeadline(stats: TrackStats, hasTime: Boolean, hasElevation: Boolean): L
                         spoken = resources.spokenDuration(stats.totalDurationSeconds),
                     ),
                 )
-                add(Stat(speedLabel, formatters.speed(stats.averageSpeedMps)))
+            } else if (hasElevation) {
+                add(Stat(descentLabel, formatters.meters(stats.descentMeters)))
             } else {
-                if (hasElevation) {
-                    add(Stat(ascentLabel, formatters.meters(stats.ascentMeters)))
-                    add(Stat(descentLabel, formatters.meters(stats.descentMeters)))
-                }
                 add(Stat(pointsLabel, Formatters.count(stats.pointCount)))
             }
         }

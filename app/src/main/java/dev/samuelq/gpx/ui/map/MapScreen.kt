@@ -62,6 +62,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
@@ -559,10 +563,11 @@ fun MapScreen(
 
     val coveredHeight = maxOf(sheetCover, sheetInset + controlsBottom)
 
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val canvasPadding = PaddingValues(
         start = MapEdgePadding + panelCover,
         end = MapEdgePadding + controlsEnd,
-        top = MapEdgePadding,
+        top = MapEdgePadding + statusBarHeight,
         bottom = MapEdgePadding + coveredHeight,
     )
 
@@ -582,7 +587,8 @@ fun MapScreen(
     val framePadding = PaddingValues(
         start = MapEdgePadding + if (sidePanel) panelWidth else 0.dp,
         end = MapEdgePadding + controlsEnd,
-        top = MapEdgePadding,
+        // Below the floating buttons at the top.
+        top = MapEdgePadding + statusBarHeight + 56.dp,
         bottom = MapEdgePadding + controlsBottom + if (sidePanel) navigationBarInset else peekHeight,
     )
     val frameTrackId = focusedTrack?.id
@@ -681,24 +687,6 @@ fun MapScreen(
             sheetDragHandle = null,
             sheetContainerColor = Color.Transparent,
             sheetShadowElevation = 0.dp,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(stringResource(R.string.app_name))
-                    },
-                    actions = {
-                        IconButton(onClick = openList) {
-                            Icon(
-                                painterResource(R.drawable.ic_list),
-                                stringResource(R.string.library_title),
-                            )
-                        }
-                        IconButton(onClick = onOpenSettings) {
-                            Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
-                        }
-                    },
-                )
-            },
             sheetContent = {
                 Surface(
                     shape = BottomSheetDefaults.ExpandedShape,
@@ -843,18 +831,51 @@ fun MapScreen(
                     )
                 }
 
-                if (hasContent || isRecording) {
-                    CompassButton(
-                        bearing = bearing,
-                        northLocked = !settings.turnToHeading,
-                        // Fixing north turns the map back and keeps it there, following or not.
-                        onClick = {
-                            val lock = settings.turnToHeading
-                            viewModel.setTurnToHeading(!lock)
-                            if (lock) mapController.turnNorthUp()
-                        },
-                        modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
-                    )
+                // The map runs under the status bar; a fade keeps its icons legible.
+                val scrim = MaterialTheme.colorScheme.surface
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(statusBarHeight + 24.dp)
+                        .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.85f), Color.Transparent))),
+                )
+
+                // No top bar: the map has the whole screen, with its two ways out floating at the top.
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = statusBarHeight + 8.dp, end = 16.dp),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shadowElevation = 3.dp,
+                    ) {
+                        Row {
+                            IconButton(onClick = openList) {
+                                Icon(painterResource(R.drawable.ic_list), stringResource(R.string.library_title))
+                            }
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
+                            }
+                        }
+                    }
+                    if (hasContent || isRecording) {
+                        CompassButton(
+                            bearing = bearing,
+                            northLocked = !settings.turnToHeading,
+                            // Fixing north turns the map back and keeps it there, following or not.
+                            onClick = {
+                                val lock = settings.turnToHeading
+                                viewModel.setTurnToHeading(!lock)
+                                if (lock) mapController.turnNorthUp()
+                            },
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                    }
                 }
 
                 Box(
@@ -891,7 +912,7 @@ fun MapScreen(
                     subject = subject,
                     visible = sidePanel && hasSheet,
                     width = panelWidth,
-                    modifier = Modifier.align(Alignment.TopStart),
+                    modifier = Modifier.align(Alignment.TopStart).padding(top = statusBarHeight),
                     backProgress = { if (sidePanel) backProgress.value else 0f },
                 ) { shown ->
                     sheetBody(shown, Dp.Unspecified) {}

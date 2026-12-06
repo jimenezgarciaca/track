@@ -29,6 +29,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.samuelq.gpx.ui.theme.routePalette
+import dev.samuelq.gpx.ui.theme.slot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -92,15 +103,21 @@ fun LibraryScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbars.host) },
+        floatingActionButton = {
+            if (!listing?.tracks.isNullOrEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = import,
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    text = { Text(stringResource(R.string.library_import_short)) },
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 windowInsets = BarInsets,
                 title = { Text(stringResource(R.string.library_title), Modifier.semantics { heading() }) },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
-                    IconButton(onClick = import) {
-                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.library_import))
-                    }
                     listing?.tracks?.takeIf { it.isNotEmpty() }?.let { tracks ->
                         MapAllMenu(
                             onShowAll = { viewModel.changeVisibility(tracks.map { it.id }.toSet(), BulkVisibility.SHOW) },
@@ -122,14 +139,21 @@ fun LibraryScreen(
             ) {
                 Button(onClick = import) { Text(stringResource(R.string.library_import)) }
             }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            else -> LazyColumn(
+                Modifier.fillMaxSize(),
+                // Room under the last row for the import button.
+                contentPadding = PaddingValues(
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + 88.dp,
+                ),
+            ) {
                 items(tracks, key = TrackEntity::id) { track ->
                     TrackRow(
                         track,
+                        color = routePalette().slot(track.color.ordinal),
                         onOpen = { onOpenTrack(track.id) },
                         onToggleMap = { viewModel.setVisible(track.id, !track.visible) },
                     )
-                    HorizontalDivider()
                 }
             }
         }
@@ -163,9 +187,9 @@ private fun MapAllMenu(onShowAll: () -> Unit, onHideAll: () -> Unit) {
     }
 }
 
-/** Name, then when, how far and how long; the box keeps it on the map. */
+/** Its map colour, name, then when, how far and how long; the eye keeps it on the map. */
 @Composable
-private fun TrackRow(track: TrackEntity, onOpen: () -> Unit, onToggleMap: () -> Unit) {
+private fun TrackRow(track: TrackEntity, color: Color, onOpen: () -> Unit, onToggleMap: () -> Unit) {
     val formatters = LocalFormatters.current
     val details = remember(track, formatters) {
         // An unnamed recording's title is already its date.
@@ -178,13 +202,18 @@ private fun TrackRow(track: TrackEntity, onOpen: () -> Unit, onToggleMap: () -> 
     ListItem(
         headlineContent = { Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(details) },
+        leadingContent = {
+            Box(Modifier.size(14.dp).clip(CircleShape).background(if (track.visible) color else color.copy(alpha = 0.35f)))
+        },
         trailingContent = {
             val label = stringResource(R.string.library_show_on_map, track.title)
-            Checkbox(
+            FilledTonalIconToggleButton(
                 checked = track.visible,
                 onCheckedChange = { onToggleMap() },
                 modifier = Modifier.semantics { contentDescription = label },
-            )
+            ) {
+                Icon(painterResource(R.drawable.ic_visibility), contentDescription = null)
+            }
         },
         modifier = Modifier.clickable(onClickLabel = stringResource(R.string.library_open_on_map), onClick = onOpen),
     )

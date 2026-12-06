@@ -42,8 +42,9 @@ jobs:
           target: google_apis
           profile: pixel_7
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -change-locale es-ES
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb shell rm -rf /sdcard/Download/screens
             ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.samuelq.gpx.ui.ScreensTest
             adb pull /sdcard/Download/screens screens

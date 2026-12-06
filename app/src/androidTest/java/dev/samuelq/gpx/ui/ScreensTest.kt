@@ -153,7 +153,7 @@ class ScreensTest {
     /** Compose idle, then time for map tiles to draw. */
     private fun settle() {
         compose.waitForIdle()
-        Thread.sleep(3_000)
+        Thread.sleep(6_000)
         compose.waitForIdle()
     }
 
