@@ -73,10 +73,13 @@ class ScreensTest {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             settle()
+            // A cold start draws the basemap's first tiles slowly.
+            Thread.sleep(6_000)
             shot("1-mapa-$theme")
 
             compose.onNodeWithContentDescription(string(R.string.library_title)).performClick()
             waitForText(LOOP)
+            settle()
             shot("2-rutas-$theme")
 
             compose.onNodeWithText(LOOP).performClick()

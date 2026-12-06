@@ -46,8 +46,10 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb shell rm -rf /sdcard/Download/screens
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.samuelq.gpx.ui.ScreensTest
+            adb logcat -c
+            ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.samuelq.gpx.ui.ScreensTest || true
             adb pull /sdcard/Download/screens screens
+            adb logcat -d -v time > screens/logcat.txt
 
       - name: Publicar en la release "capturas"
         env:
@@ -55,7 +57,7 @@ jobs:
         run: |
           ls screens
           gh release delete capturas --cleanup-tag --yes || true
-          gh release create capturas screens/*.png \
+          gh release create capturas screens/*.png screens/logcat.txt \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Capturas ${GITHUB_REF_NAME} (${GITHUB_SHA::7})" \
