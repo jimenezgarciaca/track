@@ -6,6 +6,8 @@
 
 - «Copiar todas ahora» compara las rutas por sus puntos y no solo por el nombre del fichero, así que dos rutas con el mismo nombre se copian las dos. El aviso dice cuántas se han copiado, cuántas ya estaban y cuántas han fallado.
 
+- Al cambiar de carpeta de copia, la app renuncia al permiso sobre la anterior.
+
 - La versión instalada se distingue en Ajustes y Android no permite instalar una anterior encima.
 
 ## 0.1.0

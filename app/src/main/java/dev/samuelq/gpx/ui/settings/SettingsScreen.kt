@@ -191,19 +191,22 @@ fun SettingsScreen(
         )
     }
 
+    val backupAccess = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    fun releaseBackupFolder(folder: String) {
+        runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), backupAccess) }
+    }
     // Kept across restarts: the folder is used whenever a recording is saved.
     val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         tree ?: return@rememberLauncherForActivityResult
-        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        runCatching { context.contentResolver.takePersistableUriPermission(tree, flags) }
+        val previous = viewModel.settings.value.backupFolder
+        runCatching { context.contentResolver.takePersistableUriPermission(tree, backupAccess) }
             .onSuccess { viewModel.setBackupFolder(tree.toString()) }
             .onFailure { viewModel.setBackupFolder(null) }
+        // No access left behind to a folder no longer used.
+        previous?.takeIf { it != tree.toString() }?.let(::releaseBackupFolder)
     }
     fun stopBackup() {
-        settings.backupFolder?.let { folder ->
-            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(folder), flags) }
-        }
+        settings.backupFolder?.let(::releaseBackupFolder)
         viewModel.setBackupFolder(null)
     }
 
