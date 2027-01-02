@@ -295,10 +295,20 @@
     <string name="backup_change">Cambiar</string>
     <string name="backup_stop">Desactivar</string>
     <string name="backup_failed">No se pudo copiar a la carpeta de copia de seguridad. Revísala en Ajustes.</string>
-    <plurals name="backup_done">
-        <item quantity="one">Copiada %d ruta. El resto ya estaban.</item>
-        <item quantity="other">Copiadas %d rutas. El resto ya estaban.</item>
-    </plurals>
+    <string name="backup_done">Rutas copiadas: %1$d. Ya estaban: %2$d.</string>
+    <string name="backup_partial">Rutas copiadas: %1$d. Ya estaban: %2$d. No se pudieron copiar: %3$d.</string>
+
+    <string name="clean_action">Limpiar</string>
+    <!-- When, or how far along, it starts, then how long it is. -->
+    <string name="clean_detour">%1$s · %2$s</string>
+    <string name="clean_distance">%1$s → %2$s</string>
+    <string name="clean_explanation">Se quitan las idas y venidas marcadas. Se guarda como ruta nueva y la original no cambia.</string>
+    <string name="clean_name">%1$s (limpia)</string>
+    <string name="clean_none">No hay idas y venidas que quitar.</string>
+    <string name="clean_save">Guardar copia</string>
+    <string name="clean_saved">Guardada “%1$s”.</string>
+    <string name="clean_title">Limpiar “%1$s”</string>
+
     <string name="settings_section_display">Pantalla</string>
     <string name="settings_section_maps">Mapas sin conexión</string>
     <string name="settings_theme">Tema</string>

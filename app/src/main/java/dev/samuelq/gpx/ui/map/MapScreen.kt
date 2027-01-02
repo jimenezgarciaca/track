@@ -102,6 +102,7 @@ import dev.samuelq.gpx.ui.record.RecoveryViewModel
 import dev.samuelq.gpx.ui.screenSnackbars
 import dev.samuelq.gpx.ui.theme.routePalette
 import dev.samuelq.gpx.ui.theme.slot
+import dev.samuelq.gpx.ui.track.CleanSheet
 import dev.samuelq.gpx.ui.track.FocusedTrack
 import dev.samuelq.gpx.ui.track.TrackActions
 import dev.samuelq.gpx.ui.track.TrackNameDialog
@@ -148,6 +149,7 @@ fun MapScreen(
     val trace by viewModel.trace.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     val focused by viewModel.focused.collectAsStateWithLifecycle()
+    val cleaning by viewModel.cleaning.collectAsStateWithLifecycle()
     // Not read here but where it's shown: it changes every second, and this screen is large.
     val recording = recorder.state.collectAsStateWithLifecycle()
     val isRecording by remember { derivedStateOf { recording.value is RecordingState.Active } }
@@ -323,6 +325,13 @@ fun MapScreen(
                     onUndo = { viewModel.undoEdit(message.edit) },
                     onCommit = { viewModel.commitEdit(message.edit) },
                 )
+                is MapMessage.Cleaned -> {
+                    currentScreen.open(TrackRef.Saved(message.id))
+                    offerUndo(
+                        resources.getString(R.string.clean_saved, message.name),
+                        onUndo = { viewModel.undoClean(message.id) },
+                    )
+                }
                 is MapMessage.Imported -> {
                     val undo = { viewModel.undoImport(message) }
                     val track = message.tracks.singleOrNull()
@@ -484,6 +493,14 @@ fun MapScreen(
         if (collapsing) sheetState.partialExpand() else viewModel.focus(null)
     }
 
+    // After the handler above, so it goes first.
+    BackHandler(enabled = cleaning != null) { viewModel.cancelCleaning() }
+
+    // The preview is the map's: an expanded sheet would cover it.
+    LaunchedEffect(cleaning != null) {
+        if (cleaning != null && !sidePanel && sheetState.currentValue == SheetValue.Expanded) sheetState.partialExpand()
+    }
+
     // --- What the canvas draws, and how much room it has ---------------------------
 
     // The recording is kept out: it grows every few seconds and would rebuild every track.
@@ -497,6 +514,17 @@ fun MapScreen(
         val unlisted = focusedTrack?.takeIf { focus -> drawable.none { it.trackId == focus.id } }
             ?.let { it.toOverlay(focusedColor, focusedRow?.bounds) }
         drawable + listOfNotNull(unlisted)
+    }
+
+    // What a cleaning leaves, and over it what it drops, in no route's colour.
+    val droppedColor = MaterialTheme.colorScheme.onSurface
+    val shownOverlays = remember(overlays, cleaning, droppedColor) {
+        val preview = cleaning ?: return@remember overlays
+        overlays.map { if (it.trackId == preview.trackId) RouteOverlay(it.trackId, preview.left, it.color, it.bounds) else it } +
+            preview.dropped.mapIndexed { i, detour ->
+                // Below any row's id, which taps don't reach while previewing.
+                RouteOverlay(-1L - i, preview.points.slice(detour.from..detour.to), droppedColor, onTop = true)
+            }
     }
 
     // Indexed like the analysis, so a chart index is a point on this line.
@@ -598,7 +626,7 @@ fun MapScreen(
 
     // Null until a new import's row arrives.
     val actions = focusedTrack?.let { state.entity(it.id) }?.let { entity ->
-        remember(entity.id, entity.trackName, entity.startedAtEpochMillis, entity.visible, screen) {
+        remember(focusedTrack, entity.trackName, entity.startedAtEpochMillis, entity.visible, screen) {
             TrackActions(
                 onRename = { screen.renamingId = entity.id },
                 onShare = { scope.launch { context.shareTrack(entity, viewModel.fileToShare(entity)) } },
@@ -617,6 +645,10 @@ fun MapScreen(
                         onUndo = { viewModel.undoDelete(entity.id) },
                         onCommit = { viewModel.commitDelete(entity.id) },
                     )
+                },
+                onClean = {
+                    screen.selectedIndex = null
+                    focusedTrack?.let(viewModel::startCleaning)
                 },
                 onFollow = {
                     followRequest = entity.id
@@ -647,19 +679,38 @@ fun MapScreen(
                 is SheetSubject.Track -> when (val focused = current.focused) {
                     FocusedTrack.None -> Unit
                     FocusedTrack.Loading -> TrackSheetLoading()
-                    is FocusedTrack.Ready -> TrackSheet(
-                        loaded = focused.track,
-                        title = sheetTitle,
-                        startedAtEpochMillis = state.entity(focused.track.id)?.startedAtEpochMillis,
-                        routeColor = sheetColor,
-                        maxHeight = maxHeight,
-                        selectedIndex = screen.selectedIndex,
-                        onSelectedIndexChange = { screen.selectedIndex = it },
-                        onPeekHeightChange = onPeekHeightChange,
-                        // Closable without a drag, as the side panel is.
-                        onClose = { viewModel.focus(null) },
-                        actions = actions,
-                    )
+                    is FocusedTrack.Ready -> {
+                        val preview = cleaning
+                        if (preview != null) {
+                            CleanSheet(
+                                cleaning = preview,
+                                title = sheetTitle,
+                                droppedColor = droppedColor,
+                                onToggle = viewModel::toggleDetour,
+                                onShow = {
+                                    screen.stopFollowing()
+                                    mapController.closeUpOn(it)
+                                },
+                                onCancel = viewModel::cancelCleaning,
+                                onSave = { viewModel.finishCleaning(resources.getString(R.string.clean_name, sheetTitle)) },
+                                onPeekHeightChange = onPeekHeightChange,
+                            )
+                        } else {
+                            TrackSheet(
+                                loaded = focused.track,
+                                title = sheetTitle,
+                                startedAtEpochMillis = state.entity(focused.track.id)?.startedAtEpochMillis,
+                                routeColor = sheetColor,
+                                maxHeight = maxHeight,
+                                selectedIndex = screen.selectedIndex,
+                                onSelectedIndexChange = { screen.selectedIndex = it },
+                                onPeekHeightChange = onPeekHeightChange,
+                                // Closable without a drag, as the side panel is.
+                                onClose = { viewModel.focus(null) },
+                                actions = actions,
+                            )
+                        }
+                    }
                 }
                 // Idle while the side panel slides away after a stop.
                 SheetSubject.Recording -> (recording.value as? RecordingState.Active)?.let { active ->
@@ -719,7 +770,7 @@ fun MapScreen(
             Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                 // Always composed: a basemap is worth showing with no tracks.
                 OfflineMapCanvas(
-                    routes = overlays,
+                    routes = shownOverlays,
                     liveRoute = liveOverlay,
                     basemaps = basemaps,
                     // So the cold-start frame waits for tracks instead of settling on the bare basemap.
@@ -746,8 +797,9 @@ fun MapScreen(
                     trackWaypoints = emptyList(),
                     liveWaypoints = emptyList(),
                     cutWaypoints = emptySet(),
-                    onSelect = screen::tapLine,
-                    onSelectNothing = screen::tapNothing,
+                    // A tap shouldn't drop a cleaning being set up.
+                    onSelect = { id, index -> if (cleaning == null) screen.tapLine(id, index) },
+                    onSelectNothing = { if (cleaning == null) screen.tapNothing() },
                     onSelectWaypoint = {},
                     followedWaypoint = null,
                     onFollowedWaypointMove = {},

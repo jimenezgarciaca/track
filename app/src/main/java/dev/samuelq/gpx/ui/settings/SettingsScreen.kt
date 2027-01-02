@@ -224,7 +224,13 @@ fun SettingsScreen(
                     )
                     else -> resources.getString(R.string.library_imported_some, message.imported, message.total)
                 }
-                is BackedUp -> resources.getQuantityString(R.plurals.backup_done, message.copied, message.copied)
+                is BackedUp -> message.result.run {
+                    if (failed > 0) {
+                        resources.getString(R.string.backup_partial, copied, present, failed)
+                    } else {
+                        resources.getString(R.string.backup_done, copied, present)
+                    }
+                }
             }
             launch { snackbars.say(text) }
         }

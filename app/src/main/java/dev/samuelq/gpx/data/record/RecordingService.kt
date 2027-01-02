@@ -414,7 +414,7 @@ class RecordingService : Service() {
         val folder = container.settingsRepository.settings.value.backupFolder ?: return
         container.trackRepository.backUp(listOf(id), Uri.parse(folder), skipExisting = false)
             .onFailure { controller.emit(RecordingEvent.Failed(R.string.backup_failed)) }
-            .onSuccess { if (it == 0) controller.emit(RecordingEvent.Failed(R.string.backup_failed)) }
+            .onSuccess { if (it.copied == 0) controller.emit(RecordingEvent.Failed(R.string.backup_failed)) }
     }
 
     /** Claimed as a crash's log would be, so recovery offers it without waiting for a relaunch. */

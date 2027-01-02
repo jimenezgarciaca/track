@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.samuelq.gpx.core.analysis.Detour
 import dev.samuelq.gpx.core.model.Track
 import dev.samuelq.gpx.core.model.TrackPoint
 import dev.samuelq.gpx.core.model.TrackPointsBuilder
@@ -450,6 +451,24 @@ class TrackRepositoryTest {
         assertEquals(before, row(id).summary)
         assertEquals(20, loaded(id).track.points.size)
         assertFalse(edit.backup.exists())
+    }
+
+    @Test
+    fun savingWithoutADetourAddsATrackAndKeepsTheOriginal() {
+        val id = importSample()
+        val before = fileOf(id).readBytes()
+
+        val copy = runBlocking { repository.saveWithout(id, listOf(Detour(5, 9)), "Sin vueltas").getOrThrow() }
+
+        assertNotEquals(id, copy)
+        assertContentEquals(before, fileOf(id).readBytes())
+        assertEquals("Sin vueltas", row(copy).trackName)
+        assertEquals(row(id).category, row(copy).category)
+        val points = parsed(id).points
+        val kept = parsed(copy).points
+        assertEquals(points.size - 3, kept.size)
+        assertEquals(points.timeMillis(9), kept.timeMillis(6))
+        assertTrue(stagedFiles().isEmpty())
     }
 
     @Test

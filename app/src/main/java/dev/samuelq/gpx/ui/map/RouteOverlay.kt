@@ -15,6 +15,8 @@ class RouteOverlay(
     val points: TrackPoints,
     val color: Color,
     knownBounds: GeoBounds? = null,
+    /** Drawn over every other, undimmed: what a cleaning would drop. */
+    val onTop: Boolean = false,
 ) {
     val bounds: GeoBounds? = knownBounds ?: points.bounds()
 

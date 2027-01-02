@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.samuelq.gpx.R
+import dev.samuelq.gpx.core.analysis.Detour
+import dev.samuelq.gpx.core.analysis.DetourFinder
 import dev.samuelq.gpx.core.analysis.TrackAnalyzer
 import dev.samuelq.gpx.core.analysis.TrackProfile
 import dev.samuelq.gpx.core.model.TrackPoints
@@ -27,6 +29,7 @@ import dev.samuelq.gpx.data.track.TrackRepository
 import dev.samuelq.gpx.data.track.title
 import dev.samuelq.gpx.di.appContainer
 import dev.samuelq.gpx.ui.settings.message
+import dev.samuelq.gpx.ui.track.Cleaning
 import dev.samuelq.gpx.ui.track.FocusedTrack
 import dev.samuelq.gpx.ui.track.TrackRef
 import dev.samuelq.gpx.ui.track.toTrackMessageRes
@@ -52,6 +55,7 @@ import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -76,6 +80,9 @@ internal sealed interface MapMessage {
         val total: Int,
         @param:StringRes val failure: Int?,
     ) : MapMessage
+
+    /** A cleaned copy saved as track [id]; undone with [MapViewModel.undoClean]. */
+    class Cleaned(val id: Long, val name: String) : MapMessage
 }
 
 /** The open track and the followed one, with their geometry once it has been read off disk. */
@@ -99,7 +106,7 @@ class MapViewModel(
     private val mapStore: MapStore,
     settings: SettingsRepository,
     /** For analysing the recording; a parameter so tests can substitute one. */
-    analysis: CoroutineDispatcher = Dispatchers.Default,
+    private val analysis: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     val basemaps: StateFlow<List<OfflineMap>> = mapStore.maps
@@ -141,6 +148,12 @@ class MapViewModel(
 
     private val _focused = MutableStateFlow<FocusedTrack>(FocusedTrack.None)
     val focused: StateFlow<FocusedTrack> = _focused.asStateFlow()
+
+    private val _cleaning = MutableStateFlow<Cleaning?>(null)
+
+    /** The open track's detours, while choosing which to drop. */
+    val cleaning: StateFlow<Cleaning?> = _cleaning.asStateFlow()
+    private var cleanJob: Job? = null
 
     /** A channel, not state, so a rotation can't re-announce something. */
     private val _messages = Channel<MapMessage>(Channel.BUFFERED)
@@ -190,6 +203,7 @@ class MapViewModel(
     /** Shows a track's detail, or clears it with null. A repeat for the same track doesn't reload. */
     fun focus(ref: TrackRef?) {
         openId.value = (ref as? TrackRef.Saved)?.id
+        if (ref != requested) cancelCleaning()
         if (ref == null) {
             requested = null
             focusJob?.cancel()
@@ -355,6 +369,44 @@ class MapViewModel(
     /** Keeps points [range], inclusive. */
     fun trim(id: Long, range: IntRange) = edit(id, R.string.track_trimmed) {
         repository.trim(id, range.first, range.last)
+    }
+
+    /** Looks for detours in [loaded] and offers to drop them, or says there are none. */
+    fun startCleaning(loaded: LoadedTrack) {
+        cleanJob?.cancel()
+        cleanJob = viewModelScope.launch {
+            val detours = withContext(analysis) { DetourFinder.find(loaded.profile.points) }
+            if (detours.isEmpty()) {
+                _messages.trySend(MapMessage.Say(R.string.clean_none))
+            } else {
+                _cleaning.value = Cleaning(loaded.id, loaded.profile, detours)
+            }
+        }
+    }
+
+    fun toggleDetour(detour: Detour) = _cleaning.update { it?.toggled(detour) }
+
+    fun cancelCleaning() {
+        cleanJob?.cancel()
+        _cleaning.value = null
+    }
+
+    /** Saves what's left as a new track called [name]. */
+    fun finishCleaning(name: String) {
+        val cleaning = _cleaning.value ?: return
+        // Now, so a second tap can't save it twice.
+        cancelCleaning()
+        viewModelScope.launch {
+            repository.saveWithout(cleaning.trackId, cleaning.dropped, name).fold(
+                onSuccess = { _messages.trySend(MapMessage.Cleaned(it, name)) },
+                onFailure = { _messages.trySend(MapMessage.Say(R.string.track_edit_failed)) },
+            )
+        }
+    }
+
+    fun undoClean(id: Long) {
+        repository.deleteLater(listOf(id))
+        repository.commitDelete(listOf(id))
     }
 
     fun deleteWaypoint(id: Long, index: Int) = edit(id, R.string.waypoint_deleted) {

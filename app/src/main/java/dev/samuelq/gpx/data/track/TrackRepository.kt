@@ -5,9 +5,12 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import dev.samuelq.gpx.R
+import dev.samuelq.gpx.core.analysis.Detour
 import dev.samuelq.gpx.core.analysis.TrackAnalyzer
 import dev.samuelq.gpx.core.analysis.TrackProfile
+import dev.samuelq.gpx.core.analysis.without
 import dev.samuelq.gpx.core.model.Track
+import dev.samuelq.gpx.core.model.TrackPoints
 import dev.samuelq.gpx.core.model.bounds
 import dev.samuelq.gpx.data.TooLargeException
 import dev.samuelq.gpx.data.copyInto
@@ -220,7 +223,7 @@ class TrackRepository(
             )
 
             // Lowercased: shared storage is case-insensitive, so `A.gpx` would collide with `a.gpx`.
-            val taken = childNames(tree).mapTo(HashSet()) { it.lowercase(Locale.ROOT) }
+            val taken = children(tree).mapTo(HashSet()) { it.name.lowercase(Locale.ROOT) }
 
             // Per track, so a failure halfway still reports the ones written.
             names.count { (id, name) ->
@@ -232,34 +235,54 @@ class TrackRepository(
     }
 
     /**
-     * Copies tracks into the SAF folder [tree] for safekeeping. With [skipExisting], a track whose
-     * file name is already there is left alone, so copying everything again adds only what's new.
-     * Returns how many were written.
+     * Copies tracks into the SAF folder [tree] for safekeeping. With [skipExisting], a track the
+     * folder already holds, by its points and not only its file's name, is left alone, so copying
+     * everything again adds only what's new.
      */
-    suspend fun backUp(ids: Collection<Long>, tree: Uri, skipExisting: Boolean): Result<Int> = withContext(io) {
-        runCancellable {
-            val present = if (skipExisting) childNames(tree).mapTo(HashSet()) { it.lowercase(Locale.ROOT) } else emptySet()
-            val names = dao.byIds(ids.toList())
-                .map { it.id to it.exportFileName }
-                .filter { (_, name) -> name.lowercase(Locale.ROOT) !in present }
-                .toMap()
-            if (names.isEmpty()) 0 else exportAll(names, tree).getOrThrow()
-        }.recoverFailure()
-    }
+    suspend fun backUp(ids: Collection<Long>, tree: Uri, skipExisting: Boolean): Result<BackupResult> =
+        withContext(io) {
+            runCancellable {
+                val names = dao.byIds(ids.toList()).associate { it.id to it.exportFileName }
+                val missing = if (skipExisting) {
+                    val files = children(tree)
+                    missingFrom(files.map { it.name }, names) { id, file -> holds(files[file].uri, id) }
+                } else {
+                    names.keys
+                }
+                val copied = if (missing.isEmpty()) 0 else exportAll(names.filterKeys { it in missing }, tree).getOrThrow()
+                BackupResult(copied, present = names.size - missing.size, failed = missing.size - copied)
+            }.recoverFailure()
+        }
+
+    /** Whether the GPX at [document] has track [id]'s points. One that can't be read doesn't. */
+    private suspend fun holds(document: Uri, id: Long): Boolean = runCancellable {
+        val copy = appContext.contentResolver.openInputStream(document)?.let { parse(it, "backup") }
+        copy != null && copy.points.samePlacesAndTimes(load(entity(id)).track.points)
+    }.getOrDefault(false)
 
     /** Every track's id, for copying them all. */
     suspend fun allIds(): List<Long> = withContext(io) { dao.ids() }
 
-    /** What [tree] already holds, so exports can be numbered around it. */
-    private fun childNames(tree: Uri): List<String> {
+    private class Child(val name: String, val uri: Uri)
+
+    /** What [tree] already holds. */
+    private fun children(tree: Uri): List<Child> {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             tree,
             DocumentsContract.getTreeDocumentId(tree),
         )
-        return appContext.contentResolver
-            .query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
-            ?.use { cursor -> buildList { while (cursor.moveToNext()) cursor.getString(0)?.let(::add) } }
-            .orEmpty()
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+        )
+        return appContext.contentResolver.query(children, columns, null, null, null)?.use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(0) ?: continue
+                    add(Child(name, DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(1))))
+                }
+            }
+        }.orEmpty()
     }
 
     /** Copies one track into [folder], deleting the document on failure to avoid a zero-byte file. */
@@ -408,6 +431,28 @@ class TrackRepository(
                 staged.delete()
             }
             TrackEdit(id, backup, entity.summary)
+        }.recoverFailure()
+    }
+
+    /** Saves track [id] without [detours] as a new track called [name]; the original stays as it is. */
+    suspend fun saveWithout(id: Long, detours: Collection<Detour>, name: String): Result<Long> = withContext(io) {
+        runCancellable {
+            val original = entity(id)
+            val loaded = load(original)
+            val staged = stagedFile()
+            try {
+                val cleaned = Track(
+                    name = null,
+                    points = loaded.track.points.without(detours),
+                    waypoints = loaded.track.waypoints,
+                )
+                writeAtomically(staged) { writer.write(cleaned, it) }
+                // Parsed back, so the cache holds the written precision.
+                val track = parse(staged.inputStream(), staged.name)
+                insert(newEntity(track, TrackAnalyzer.analyze(track), name.asTrackName(), original.category), staged, track)
+            } finally {
+                staged.delete()
+            }
         }.recoverFailure()
     }
 
@@ -600,4 +645,31 @@ internal fun leastUsed(usage: List<ColorUse>): RouteColor {
         if (use.visible) shown[use.color.ordinal]++
     }
     return RouteColor.entries.minWith(compareBy({ shown[it.ordinal] }, { all[it.ordinal] }))
+}
+
+/** What copying tracks to a folder did: [present] were there already. */
+class BackupResult(val copied: Int, val present: Int, val failed: Int)
+
+/**
+ * The tracks of [names], by id, that none of [files] holds. Only files called as the track, numbered
+ * or not, are compared, with [holds]; each answers for one track, so two alike need two files.
+ */
+internal suspend fun missingFrom(
+    files: List<String>,
+    names: Map<Long, String>,
+    holds: suspend (id: Long, file: Int) -> Boolean,
+): Set<Long> {
+    val unclaimed = files.indices.toMutableSet()
+    return names.filterTo(LinkedHashMap()) { (id, name) ->
+        // As exportAll would call it, were it free.
+        val base = uniqueName(name, "gpx", fallback = "track") { false }.withoutGpxSuffix()
+        val file = unclaimed.firstOrNull { files[it].withoutGpxSuffix().isNumbered(base) && holds(id, it) }
+        if (file != null) unclaimed -= file
+        file == null
+    }.keys
+}
+
+/** Same latitudes, longitudes and times, whatever the labels. */
+internal fun TrackPoints.samePlacesAndTimes(other: TrackPoints): Boolean = size == other.size && indices.all {
+    latitude(it) == other.latitude(it) && longitude(it) == other.longitude(it) && timeMillis(it) == other.timeMillis(it)
 }

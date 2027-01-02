@@ -110,6 +110,8 @@ class TrackActions(
     val onRename: () -> Unit,
     val onShare: () -> Unit,
     val onDelete: () -> Unit,
+    /** Looks for detours to drop, and shows them. */
+    val onClean: () -> Unit,
     /** Kept on the map when closed, so it can be compared with others. */
     val onMap: Boolean,
     val onToggleMap: () -> Unit,
@@ -425,7 +427,14 @@ private fun SheetTitle(
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         actions?.let {
-            TrackMenu(it.onRename, it.onShare, it.onDelete, onMap = it.onMap, onToggleMap = it.onToggleMap)
+            TrackMenu(
+                it.onRename,
+                it.onShare,
+                it.onDelete,
+                onMap = it.onMap,
+                onToggleMap = it.onToggleMap,
+                onClean = it.onClean,
+            )
         }
         onClose?.let {
             IconButton(onClick = it) {

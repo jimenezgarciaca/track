@@ -59,6 +59,10 @@ internal fun String.isStampOf(startedAt: Instant?): Boolean {
     return this == stamp || (startsWith(stamp) && NUMBERED.matches(substring(stamp.length)))
 }
 
+/** Whether this is [base], or [base] as numbered when taken. Shared storage ignores case. */
+internal fun String.isNumbered(base: String): Boolean =
+    startsWith(base, ignoreCase = true) && (length == base.length || NUMBERED.matches(substring(base.length)))
+
 private fun stamp(startedAt: Instant): String = TrackFiles.STAMP.format(startedAt.atZone(ZoneId.systemDefault()))
 
 /** As [dev.samuelq.gpx.data.uniqueName] numbers a name already taken. */

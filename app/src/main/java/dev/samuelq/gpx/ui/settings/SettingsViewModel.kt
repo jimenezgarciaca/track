@@ -15,6 +15,7 @@ import dev.samuelq.gpx.data.map.OfflineMap
 import dev.samuelq.gpx.data.settings.AppTheme
 import dev.samuelq.gpx.data.settings.Settings
 import dev.samuelq.gpx.data.settings.SettingsRepository
+import dev.samuelq.gpx.data.track.BackupResult
 import dev.samuelq.gpx.data.track.RouteColor
 import dev.samuelq.gpx.data.track.TrackRepository
 import dev.samuelq.gpx.di.appContainer
@@ -28,8 +29,7 @@ import kotlinx.coroutines.launch
 
 sealed interface SettingsNotice
 
-/** [copied] tracks written to the backup folder; the rest were there already. */
-class BackedUp(val copied: Int) : SettingsNotice
+class BackedUp(val result: BackupResult) : SettingsNotice
 
 /** [imported] of [total] maps picked together; a lone map gets a [SettingsMessage]. */
 class MapsImported(val imported: Int, val total: Int) : SettingsNotice

@@ -31,6 +31,7 @@ fun TrackMenu(
     onMap: Boolean = false,
     onToggleMap: (() -> Unit)? = null,
     onFollowReverse: (() -> Unit)? = null,
+    onClean: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
 
@@ -62,6 +63,7 @@ fun TrackMenu(
                 onFollowReverse?.let { Item(R.string.follow_reverse, it) }
                 onToggleMap?.let { Item(if (onMap) R.string.track_hide else R.string.track_keep_shown, it) }
                 Item(R.string.action_rename, onRename)
+                onClean?.let { Item(R.string.clean_action, it) }
                 Item(R.string.library_share, onShare)
                 HorizontalDivider()
                 Item(R.string.action_delete, onDelete, error = true)

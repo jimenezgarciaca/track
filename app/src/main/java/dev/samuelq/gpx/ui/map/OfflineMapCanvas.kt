@@ -455,6 +455,7 @@ internal fun OfflineMapCanvas(
         controller.zoomBy = ::zoomBy
         controller.showAll = ::frameAll
         controller.centre = { point, zoomIn -> centreOn(point, zoomIn) }
+        controller.closeUp = { centreOn(it, zoomIn = true, scale = CLOSE_UP_SCALE) }
         controller.northUp = ::northUp
         followedNow.set(followed)
         // Zooms pivot on the view's centre then, so the followed point drifts least.
@@ -679,6 +680,9 @@ private const val LOCATE_SCALE = 32768.0
 /** A few hundred metres across, where a trim's step of a point or two shows; 2^17. */
 private const val TRIM_END_SCALE = 131072.0
 
+/** For a detour of some tens of metres; 2^17. */
+private const val CLOSE_UP_SCALE = 131072.0
+
 /** Used when no map is shown. */
 private const val DEFAULT_MAX_ZOOM = 18
 
@@ -706,12 +710,16 @@ class MapController {
     internal var zoomBy: (Double) -> Boolean = { false }
     internal var showAll: () -> Boolean = { false }
     internal var centre: (TrackPoint, Boolean) -> CentreResult = { _, _ -> CentreResult.NotLaidOut }
+    internal var closeUp: (TrackPoint) -> Unit = {}
     internal var northUp: () -> Unit = {}
 
     fun zoomIn() = zoomBy(2.0)
     fun zoomOut() = zoomBy(0.5)
     fun showAllTracks() = showAll()
     fun turnNorthUp() = northUp()
+
+    /** Near enough to tell passes over one path apart. */
+    fun closeUpOn(point: TrackPoint) = closeUp(point)
 
     /** [zoomIn] to street level, if further out. */
     fun centreOn(point: TrackPoint, zoomIn: Boolean) = centre(point, zoomIn)

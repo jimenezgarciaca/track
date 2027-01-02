@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -86,6 +87,18 @@ class ScreensTest {
             settle()
             shot("3-ruta-$theme")
 
+            compose.onNodeWithContentDescription(string(R.string.track_manage)).performClick()
+            compose.onNodeWithText(string(R.string.clean_action)).performClick()
+            waitForText(string(R.string.clean_save))
+            settle()
+            shot("3b-limpiar-$theme")
+            compose.onAllNodesWithContentDescription(string(R.string.settings_maps_show))[0].performClick()
+            settle()
+            shot("3c-limpiar-tramo-$theme")
+            compose.onNodeWithText(string(R.string.clean_save)).performClick()
+            settle()
+            shot("3d-limpia-$theme")
+
             compose.onNodeWithText(string(R.string.follow_start)).performTouchInput { longClick() }
             // The replay runs at about 10 m/s. Compose draws only as the test clock advances.
             repeat(20) {
@@ -134,13 +147,15 @@ class ScreensTest {
             appendLine("""<gpx version="1.1" creator="screens" xmlns="http://www.topografix.com/GPX/1/1">""")
             appendLine("<trk><name>$name</name><trkseg>")
             val points = 240
-            for (i in 0..points) {
+            // Back and forth over two stretches, as with a dog.
+            val order = (0..100) + (99 downTo 97) + (98..101) + (100 downTo 97) + (98..180) + (179 downTo 178) + (179..points)
+            order.forEachIndexed { step, i ->
                 val a = 2 * Math.PI * i / points
                 val wobble = 1 + 0.12 * sin(5 * a)
                 val pLat = lat + radius * wobble * sin(a)
                 val pLon = lon + radius * 1.3 * wobble * cos(a)
                 val ele = 1100 + 250 * sin(a / 2) + 15 * sin(9 * a)
-                appendLine("""<trkpt lat="$pLat" lon="$pLon"><ele>$ele</ele><time>${begin.plusSeconds(25L * i)}</time></trkpt>""")
+                appendLine("""<trkpt lat="$pLat" lon="$pLon"><ele>$ele</ele><time>${begin.plusSeconds(25L * step)}</time></trkpt>""")
             }
             appendLine("</trkseg></trk></gpx>")
         }

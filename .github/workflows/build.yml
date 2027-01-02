@@ -75,7 +75,6 @@ jobs:
       - name: Tests
         run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest
 
-      # Sin secretos se compila el release sin firmar, solo para comprobar que compila.
       - name: Preparar la clave de firma
         id: key
         env:
@@ -83,8 +82,8 @@ jobs:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
           if [ -z "$SIGNING_KEYSTORE_BASE64" ] || [ -z "$SIGNING_STORE_PASSWORD" ]; then
-            echo "::warning::Faltan SIGNING_KEYSTORE_BASE64 y SIGNING_STORE_PASSWORD: el APK no se firma ni se publica"
-            exit 0
+            echo "::error::Faltan SIGNING_KEYSTORE_BASE64 y SIGNING_STORE_PASSWORD: no se publica"
+            exit 1
           fi
           echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/track.jks"
           echo "path=$RUNNER_TEMP/track.jks" >> "$GITHUB_OUTPUT"
@@ -93,9 +92,7 @@ jobs:
         env:
           SIGNING_KEYSTORE_PATH: ${{ steps.key.outputs.path }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-        run: |
-          [ -n "$SIGNING_KEYSTORE_PATH" ] || unset SIGNING_KEYSTORE_PATH
-          ./gradlew --no-daemon :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease
 
       - name: Borrar la clave
         if: always()
@@ -103,14 +100,14 @@ jobs:
 
       # Release y no artefacto porque la cuota de artefactos de la cuenta está llena.
       - name: Publicar en la release "ultima"
-        if: steps.key.outputs.path != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk track.apk
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
           gh release delete ultima --cleanup-tag --yes || true
           gh release create ultima track.apk \
             --prerelease \
             --target "$GITHUB_SHA" \
-            --title "Track ${GITHUB_REF_NAME} (${GITHUB_SHA::7})" \
+            --title "Track $version · ${GITHUB_REF_NAME} (${GITHUB_SHA::7})" \
             --notes "APK firmado generado desde ${GITHUB_REF_NAME} en ${GITHUB_SHA}."

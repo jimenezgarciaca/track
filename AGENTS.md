@@ -32,6 +32,9 @@ See README.md for the source layout and the build, test, coverage and style comm
   waits under `noBackupFilesDir/edits` for the undo, and is purged at the next launch.
   A recording appends to a line-per-fix WAL and becomes GPX on stop, so a crash leaves a
   recoverable log rather than truncated XML.
+- Cleaning (`DetourFinder`) proposes stretches walked back and forth; the user picks, and the rest is
+  saved as a new track with the original times. It must never touch an out-and-back or the original.
+- Backup matches files to tracks by name and points, never by name alone.
 - The render theme is generated at runtime in the mapsforge theme dialect, from the app's
   colours; it expects the tags of the v5 files at download.mapsforge.org. VTM widens lines
   1.4x per zoom above z12 and the theme divides that back out.

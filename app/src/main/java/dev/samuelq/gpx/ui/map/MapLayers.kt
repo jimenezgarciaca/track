@@ -163,8 +163,12 @@ internal fun List<RouteOverlay>.toLines(
     forEachIndexed { index, route ->
         val focused = focusing && (route.trackId == focusedId || route.trackId == followedId)
         // Within one priority VTM orders by spatial index, not insertion, so each route gets its own.
-        val priority = if (focused) size else index
-        val style = styles.of(if (focusing && !focused) route.color.copy(alpha = UNFOCUSED_ALPHA) else route.color)
+        val priority = when {
+            route.onTop -> size + 1
+            focused -> size
+            else -> index
+        }
+        val style = styles.of(if (focusing && !focused && !route.onTop) route.color.copy(alpha = UNFOCUSED_ALPHA) else route.color)
         route.forEachRun { from, to ->
             // A single position isn't a line; still drawn as the puck if it is live.
             if (to - from < 2) return@forEachRun
