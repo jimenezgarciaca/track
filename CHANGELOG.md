@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.3.0
+
+- «En esta zona», en la lista de rutas: deja solo las que pasan por la parte del mapa que se estaba viendo. Mostrar y quitar todas del mapa afecta entonces solo a esas.
+
 ## 0.2.0
 
 - «Limpiar» en el menú de una ruta: detecta las idas y venidas, las muestra en el mapa y guarda una copia sin las que se marquen. La ruta original no cambia.

@@ -79,6 +79,7 @@
         <item quantity="other">Exportadas %1$d de %2$d rutas. El resto no se pudo escribir.</item>
     </plurals>
     <string name="library_filter_area">En esta zona</string>
+    <string name="library_filter_area_empty">Ninguna ruta pasa por la zona que mostraba el mapa.</string>
     <string name="library_filter_empty">Nada coincide con estos filtros.</string>
     <string name="library_filter_shown">Visibles</string>
     <plurals name="library_hidden">
@@ -99,6 +100,8 @@
     <string name="library_more">Más opciones</string>
     <string name="library_map_show_all">Mostrar todas en el mapa</string>
     <string name="library_map_hide_all">Quitar todas del mapa</string>
+    <string name="library_map_show_these">Mostrar estas en el mapa</string>
+    <string name="library_map_hide_these">Quitar estas del mapa</string>
     <string name="library_open_on_map">Abrir en el mapa</string>
     <string name="library_rename_failed">No se pudo cambiar el nombre.</string>
     <string name="library_rename_label">Nombre de la ruta (opcional)</string>

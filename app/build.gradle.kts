@@ -79,7 +79,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         // Creciente en cada publicación; fuera de Actions no se publica.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.2.0"
+        versionName = "0.3.0"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

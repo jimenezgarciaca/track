@@ -34,6 +34,7 @@ See README.md for the source layout and the build, test, coverage and style comm
   recoverable log rather than truncated XML.
 - Cleaning (`DetourFinder`) proposes stretches walked back and forth; the user picks, and the rest is
   saved as a new track with the original times. It must never touch an out-and-back or the original.
+- The list filters by the area the map last showed, by each line itself and not only its bounding box.
 - Backup matches files to tracks by name and points, never by name alone.
 - The render theme is generated at runtime in the mapsforge theme dialect, from the app's
   colours; it expects the tags of the v5 files at download.mapsforge.org. VTM widens lines

@@ -9,9 +9,11 @@ import dev.samuelq.gpx.core.analysis.Detour
 import dev.samuelq.gpx.core.analysis.TrackAnalyzer
 import dev.samuelq.gpx.core.analysis.TrackProfile
 import dev.samuelq.gpx.core.analysis.without
+import dev.samuelq.gpx.core.model.GeoBounds
 import dev.samuelq.gpx.core.model.Track
 import dev.samuelq.gpx.core.model.TrackPoints
 import dev.samuelq.gpx.core.model.bounds
+import dev.samuelq.gpx.core.model.passesThrough
 import dev.samuelq.gpx.data.TooLargeException
 import dev.samuelq.gpx.data.copyInto
 import dev.samuelq.gpx.data.db.ColorUse
@@ -344,12 +346,21 @@ class TrackRepository(
         runCancellable { load(entity(id)) }.recoverFailure()
     }
 
-    /** From the cache when it's current, else parsed and cached. */
+    /** Whether [entity]'s line itself touches [area]; taken to if it can't be read, as its box does. */
+    suspend fun passesThrough(entity: TrackEntity, area: GeoBounds): Boolean = withContext(io) {
+        runCancellable { read(entity).points.passesThrough(area) }.getOrDefault(true)
+    }
+
     private fun load(entity: TrackEntity): LoadedTrack {
-        val file = fileOf(entity)
-        val track = cache.read(entity.id, file)
-            ?: parse(file.inputStream(), file.name).also { cache.write(entity.id, file, it) }
+        val track = read(entity)
         return LoadedTrack(entity.id, track, TrackAnalyzer.analyze(track))
+    }
+
+    /** From the cache when it's current, else parsed and cached. */
+    private fun read(entity: TrackEntity): Track {
+        val file = fileOf(entity)
+        return cache.read(entity.id, file)
+            ?: parse(file.inputStream(), file.name).also { cache.write(entity.id, file, it) }
     }
 
     /** Bytes of each track's file, by id; a stat, not a parse. */

@@ -16,6 +16,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -73,6 +76,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
 ) {
     val listing by viewModel.listing.collectAsStateWithLifecycle()
+    val inArea by viewModel.inArea.collectAsStateWithLifecycle()
     val snackbars = screenSnackbars()
     // Not stringResource: the collector below outlives a configuration change.
     val resources = LocalResources.current
@@ -104,7 +108,7 @@ fun LibraryScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbars.host) },
         floatingActionButton = {
-            if (!listing?.tracks.isNullOrEmpty()) {
+            if ((listing?.total ?: 0) > 0) {
                 ExtendedFloatingActionButton(
                     onClick = import,
                     icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
@@ -120,6 +124,7 @@ fun LibraryScreen(
                 actions = {
                     listing?.tracks?.takeIf { it.isNotEmpty() }?.let { tracks ->
                         MapAllMenu(
+                            filtered = inArea,
                             onShowAll = { viewModel.changeVisibility(tracks.map { it.id }.toSet(), BulkVisibility.SHOW) },
                             onHideAll = { viewModel.changeVisibility(tracks.map { it.id }.toSet(), BulkVisibility.HIDE) },
                         )
@@ -132,7 +137,7 @@ fun LibraryScreen(
         when {
             // Not loaded yet: blank rather than a flash of the empty state.
             tracks == null -> Unit
-            tracks.isEmpty() -> EmptyPage(
+            listing?.total == 0 -> EmptyPage(
                 title = stringResource(R.string.library_empty_title),
                 body = stringResource(R.string.library_empty_body),
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -147,6 +152,33 @@ fun LibraryScreen(
                     bottom = padding.calculateBottomPadding() + 88.dp,
                 ),
             ) {
+                // What the map showed on the way here; without it there's nothing to filter by.
+                if (viewModel.area != null) {
+                    item(key = "area") {
+                        FilterChip(
+                            selected = inArea,
+                            onClick = { viewModel.setInArea(!inArea) },
+                            label = { Text(stringResource(R.string.library_filter_area)) },
+                            leadingIcon = {
+                                Icon(
+                                    painterResource(if (inArea) R.drawable.ic_check else R.drawable.ic_fit),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                )
+                            },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                }
+                if (tracks.isEmpty()) {
+                    item(key = "none") {
+                        Text(
+                            text = stringResource(R.string.library_filter_area_empty),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
                 items(tracks, key = TrackEntity::id) { track ->
                     TrackRow(
                         track,
@@ -160,9 +192,9 @@ fun LibraryScreen(
     }
 }
 
-/** Show every track on the map, or none. */
+/** Show every track listed on the map, or none of them. */
 @Composable
-private fun MapAllMenu(onShowAll: () -> Unit, onHideAll: () -> Unit) {
+private fun MapAllMenu(filtered: Boolean, onShowAll: () -> Unit, onHideAll: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -170,14 +202,14 @@ private fun MapAllMenu(onShowAll: () -> Unit, onHideAll: () -> Unit) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.library_map_show_all)) },
+                text = { Text(stringResource(if (filtered) R.string.library_map_show_these else R.string.library_map_show_all)) },
                 onClick = {
                     open = false
                     onShowAll()
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.library_map_hide_all)) },
+                text = { Text(stringResource(if (filtered) R.string.library_map_hide_these else R.string.library_map_hide_all)) },
                 onClick = {
                     open = false
                     onHideAll()

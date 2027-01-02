@@ -87,6 +87,18 @@ class ScreensTest {
             settle()
             shot("3-ruta-$theme")
 
+            compose.onNodeWithContentDescription(string(R.string.library_title)).performClick()
+            waitForText(OTHER)
+            compose.onNodeWithText(string(R.string.library_filter_area)).performClick()
+            // The map was framed on the loop, which the other is well clear of.
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText(OTHER), useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+            }
+            waitForText(LOOP)
+            shot("2b-rutas-zona-$theme")
+            compose.onNodeWithText(LOOP).performClick()
+            settle()
+
             compose.onNodeWithContentDescription(string(R.string.track_manage)).performClick()
             compose.onNodeWithText(string(R.string.clean_action)).performClick()
             waitForText(string(R.string.clean_save))
