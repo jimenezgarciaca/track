@@ -150,6 +150,7 @@ fun MapScreen(
     val live by viewModel.live.collectAsStateWithLifecycle()
     val focused by viewModel.focused.collectAsStateWithLifecycle()
     val cleaning by viewModel.cleaning.collectAsStateWithLifecycle()
+    val zone by viewModel.zone.collectAsStateWithLifecycle()
     // Not read here but where it's shown: it changes every second, and this screen is large.
     val recording = recorder.state.collectAsStateWithLifecycle()
     val isRecording by remember { derivedStateOf { recording.value is RecordingState.Active } }
@@ -227,7 +228,7 @@ fun MapScreen(
         isGpsEnabled = { location.isGpsEnabled },
         onGranted = {
             location.showLocation(true)
-            screen.follow()
+            screen.arrive()
         },
         say = ::say,
     )
@@ -262,7 +263,12 @@ fun MapScreen(
     }
     LaunchedEffect(followed) {
         val at = followed ?: return@LaunchedEffect
-        when (mapController.centreOn(at, zoomIn = screen.snapping)) {
+        val centred = if (screen.arriving) {
+            mapController.showAround(at)
+        } else {
+            mapController.centreOn(at, zoomIn = screen.snapping)
+        }
+        when (centred) {
             CentreResult.Centred -> screen.centred()
             CentreResult.OutOfBounds -> {
                 screen.stopFollowing()
@@ -893,6 +899,18 @@ fun MapScreen(
                         .height(statusBarHeight + 24.dp)
                         .background(Brush.verticalGradient(listOf(scrim.copy(alpha = 0.85f), Color.Transparent))),
                 )
+
+                if ((zone != null || hasContent) && state.all.isNotEmpty() && cleaning == null) {
+                    ZoneChip(
+                        on = zone != null,
+                        count = state.inZone,
+                        onClick = viewModel::toggleZone,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            // Clear of the buttons opposite.
+                            .padding(start = panelCover + 16.dp, top = statusBarHeight + 8.dp, end = 136.dp),
+                    )
+                }
 
                 // No top bar: the map has the whole screen, with its two ways out floating at the top.
                 Column(

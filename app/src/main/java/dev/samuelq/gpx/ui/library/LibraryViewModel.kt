@@ -13,11 +13,11 @@ import androidx.navigation.toRoute
 import dev.samuelq.gpx.R
 import dev.samuelq.gpx.core.model.GeoBounds
 import dev.samuelq.gpx.data.db.TrackEntity
-import dev.samuelq.gpx.data.db.TrackSummary
 import dev.samuelq.gpx.data.settings.SettingsRepository
 import dev.samuelq.gpx.data.settings.TrackOrder
 import dev.samuelq.gpx.data.settings.TrackSort
 import dev.samuelq.gpx.data.track.TrackRepository
+import dev.samuelq.gpx.data.track.ZoneFilter
 import dev.samuelq.gpx.data.track.title
 import dev.samuelq.gpx.di.appContainer
 import dev.samuelq.gpx.ui.nav.LibraryRoute
@@ -101,6 +101,8 @@ class LibraryViewModel(
         savedState[SHOWN_ONLY] = on
     }
 
+    private val zone = ZoneFilter(repository)
+
     /** Read apart from the rows, so the list shows before every file is statted. */
     val sizes: StateFlow<Map<Long, Long>> = repository.tracks
         .mapLatest { repository.fileSizes(it) }
@@ -111,20 +113,10 @@ class LibraryViewModel(
         combine(repository.tracks, _query, order, inArea, shownOnly) { tracks, query, order, inArea, shownOnly ->
             val area = area.takeIf { inArea }
             val shown = tracks.filter {
-                it.matches(query) && (!shownOnly || it.visible) && (area == null || it.passesThrough(area))
+                it.matches(query) && (!shownOnly || it.visible) && (area == null || zone.holds(it, area))
             }
             Listing(shown.sortedFor(order).groupedByCategory(), tracks.size)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** By id, with the summary it was worked out for: [area] never changes here, and a row's eye shouldn't reread files. */
-    private val passing = HashMap<Long, Pair<TrackSummary, Boolean>>()
-
-    /** By its box first, and by its points only if that leaves a doubt: a big loop's box holds much it never nears. */
-    private suspend fun TrackEntity.passesThrough(area: GeoBounds): Boolean {
-        if (!bounds.overlaps(area)) return false
-        passing[id]?.let { (summary, passes) -> if (summary == this.summary) return passes }
-        return repository.passesThrough(this, area).also { passing[id] = summary to it }
-    }
 
     fun setSort(sort: TrackSort) = settings.setTrackSort(sort)
 
@@ -295,19 +287,6 @@ private fun TrackEntity.matches(query: String): Boolean {
     if (needle.isEmpty()) return true
     return title.contains(needle, ignoreCase = true) ||
         category?.contains(needle, ignoreCase = true) == true
-}
-
-/**
- * Whether [this] and [area] share any ground. [area]'s longitudes may run past ±180, as a view
- * across the antimeridian's do, so it's tried a world either side too.
- */
-internal fun GeoBounds.overlaps(area: GeoBounds): Boolean {
-    if (southLatitude > area.northLatitude || northLatitude < area.southLatitude) return false
-    if (area.eastLongitude - area.westLongitude >= 360.0) return true
-    return (-1..1).any { world ->
-        val shift = world * 360.0
-        westLongitude + shift <= area.eastLongitude && eastLongitude + shift >= area.westLongitude
-    }
 }
 
 /**

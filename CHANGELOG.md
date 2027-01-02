@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.1
+
+- «En esta zona», en el propio mapa: dibuja las rutas que pasan por lo que se ve, aunque estén ocultas, y quita las demás hasta volver a tocarlo.
+
+- Al activar la ubicación, el mapa se centra en ella con unos 5 km alrededor.
+
 ## 0.3.0
 
 - «En esta zona», en la lista de rutas: deja solo las que pasan por la parte del mapa que se estaba viendo. Mostrar y quitar todas del mapa afecta entonces solo a esas.

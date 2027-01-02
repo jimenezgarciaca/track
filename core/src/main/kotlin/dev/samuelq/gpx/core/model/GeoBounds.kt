@@ -27,6 +27,19 @@ public fun TrackPoints.bounds(): GeoBounds? {
 }
 
 /**
+ * Whether this and [area] share any ground. [area]'s longitudes may run past ±180, as a view
+ * across the antimeridian's do, so it's tried a world either side too.
+ */
+public fun GeoBounds.overlaps(area: GeoBounds): Boolean {
+    if (southLatitude > area.northLatitude || northLatitude < area.southLatitude) return false
+    if (area.eastLongitude - area.westLongitude >= 360.0) return true
+    return (-1..1).any { world ->
+        val shift = world * 360.0
+        westLongitude + shift <= area.eastLongitude && eastLongitude + shift >= area.westLongitude
+    }
+}
+
+/**
  * Whether the line these points draw touches [area], even between two points that are both outside.
  * [area]'s longitudes may run past ±180, as a view of the map's do.
  */

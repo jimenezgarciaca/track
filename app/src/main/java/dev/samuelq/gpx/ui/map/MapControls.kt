@@ -27,6 +27,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -265,4 +270,29 @@ internal fun CompassButton(
     }
 }
 
-
+/** Filters the map to the tracks that pass through what it shows, and back; says how many while it does. */
+@Composable
+internal fun ZoneChip(on: Boolean, count: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val text = when {
+        !on || count == null -> stringResource(R.string.zone_filter)
+        count == 0 -> stringResource(R.string.zone_empty)
+        else -> pluralStringResource(R.plurals.zone_count, count, count)
+    }
+    Surface(
+        selected = on,
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = CircleShape,
+        color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 3.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(painterResource(if (on) R.drawable.ic_close else R.drawable.ic_search), contentDescription = null)
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}

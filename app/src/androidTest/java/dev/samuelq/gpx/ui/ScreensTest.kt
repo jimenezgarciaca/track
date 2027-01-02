@@ -78,6 +78,24 @@ class ScreensTest {
             settle()
             shot("1-mapa-$theme")
 
+            // The emulator's GPS is set inside the loop, which starts hidden.
+            val loop = runBlocking { container.trackRepository.tracks.first() }.first { it.trackName == LOOP }
+            runBlocking { container.trackRepository.setVisible(loop.id, false) }
+            compose.onNodeWithContentDescription(string(R.string.map_follow_location)).performClick()
+            settle()
+            settle()
+            shot("1b-ubicacion-$theme")
+            compose.onNodeWithText(string(R.string.zone_filter)).performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("en la zona", substring = true), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            settle()
+            shot("1c-zona-$theme")
+            compose.onNodeWithText("en la zona", substring = true).performClick()
+            runBlocking { container.trackRepository.setVisible(loop.id, true) }
+            compose.onNodeWithContentDescription(string(R.string.map_stop_location)).performClick()
+
             compose.onNodeWithContentDescription(string(R.string.library_title)).performClick()
             waitForText(LOOP)
             settle()

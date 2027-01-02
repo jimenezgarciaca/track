@@ -46,6 +46,7 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             adb shell rm -rf /sdcard/Download/screens
+            adb emu geo fix 1.5300 42.5120 1100
             ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.samuelq.gpx.data.track.TrackRepositoryTest,dev.samuelq.gpx.ui.ScreensTest || true
             adb pull /sdcard/Download/screens screens
 

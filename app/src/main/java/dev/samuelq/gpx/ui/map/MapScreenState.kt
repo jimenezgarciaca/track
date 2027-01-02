@@ -33,6 +33,7 @@ class MapScreenState(
         var framing by mutableStateOf<TrackRef?>(null)
         var following by mutableStateOf(false)
         var snapping by mutableStateOf(false)
+        var arriving by mutableStateOf(false)
 
         /** Null until a subject is first seen, e.g. after process death mid-recording. */
         var wasRecording: Boolean? = null
@@ -65,6 +66,9 @@ class MapScreenState(
     /** The next centring may also zoom in: following was just asked for, maybe from far out. */
     val snapping: Boolean get() = kept.snapping
 
+    /** The next centring shows the surroundings, from however near or far: the position was just turned on. */
+    val arriving: Boolean get() = kept.arriving
+
     /**
      * The location button. A tap while following stops following, as a drag does; outside a
      * recording it also stops showing the position, while a recording keeps the GPS on.
@@ -91,14 +95,22 @@ class MapScreenState(
         kept.snapping = true
     }
 
+    /** [follow], showing the surroundings first. */
+    fun arrive() {
+        follow()
+        kept.arriving = true
+    }
+
     /** By a drag, the position leaving every map, or location going off. */
     fun stopFollowing() {
         kept.following = false
         kept.snapping = false
+        kept.arriving = false
     }
 
     fun centred() {
         kept.snapping = false
+        kept.arriving = false
     }
 
     /**
@@ -109,7 +121,10 @@ class MapScreenState(
         val was = kept.wasRecording
         kept.wasRecording = recording
         when {
-            was == false && recording -> follow()
+            was == false && recording -> {
+                kept.arriving = false
+                follow()
+            }
             was == true && !recording -> {
                 stopFollowing()
                 return true

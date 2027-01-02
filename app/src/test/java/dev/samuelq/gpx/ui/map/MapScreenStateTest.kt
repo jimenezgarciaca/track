@@ -54,6 +54,28 @@ class MapScreenStateTest {
     }
 
     @Test
+    fun `turning the position on shows the surroundings once`() {
+        showing(null).arrive()
+        assertTrue(screen.following && screen.arriving)
+        screen.centred()
+        assertFalse(screen.arriving)
+        screen.follow()
+        assertFalse(screen.arriving)
+    }
+
+    @Test
+    fun `a drag before the first fix, or a recording, drops the surroundings`() {
+        showing(null).recordingSeen()
+        screen.arrive()
+        screen.stopFollowing()
+        assertFalse(screen.arriving)
+        screen.arrive()
+        showing(null, recording = true).recordingSeen()
+        assertTrue(screen.following)
+        assertFalse(screen.arriving)
+    }
+
+    @Test
     fun `a tap on nothing clears focus`() {
         showing(7).tapNothing()
         assertEquals(listOf<TrackRef?>(null), focused)

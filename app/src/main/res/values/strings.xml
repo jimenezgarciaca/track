@@ -397,4 +397,11 @@
     <string name="waypoint_action_time_note">Waypoint %1$d, %2$s: %3$s</string>
     <string name="waypoint_edit">Editar nota</string>
     <string name="waypoint_no_note">Sin nota</string>
+
+    <string name="zone_filter">En esta zona</string>
+    <string name="zone_empty">Ninguna ruta aquí</string>
+    <plurals name="zone_count">
+        <item quantity="one">%d ruta en la zona</item>
+        <item quantity="other">%d rutas en la zona</item>
+    </plurals>
 </resources>

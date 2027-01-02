@@ -398,12 +398,17 @@ internal fun OfflineMapCanvas(
         zoomIn: Boolean,
         camera: MapPosition = map.mapPosition,
         scale: Double = LOCATE_SCALE,
+        /** To [scale] from nearer in too. */
+        zoomOut: Boolean = false,
     ): CentreResult {
         // Fresh: the update listener, bound once, calls this too.
         val clear = currentInsets
         val size = viewSize?.takeIf { it.usable(clear) != null } ?: return CentreResult.NotLaidOut
         camera.setPosition(point.latitude, point.longitude)
-        if (zoomIn) camera.setScale(maxOf(camera.scale, scale).coerceAtMost(map.viewport().maxScale))
+        if (zoomIn) {
+            val target = if (zoomOut) scale else maxOf(camera.scale, scale)
+            camera.setScale(target.coerceAtMost(map.viewport().maxScale))
+        }
         camera.centreIn(clear)
         val view = camera.visibleBox(size)
         if (currentExtent?.intersects(view) == false) return CentreResult.OutOfBounds
@@ -456,6 +461,7 @@ internal fun OfflineMapCanvas(
         controller.showAll = ::frameAll
         controller.centre = { point, zoomIn -> centreOn(point, zoomIn) }
         controller.closeUp = { centreOn(it, zoomIn = true, scale = CLOSE_UP_SCALE) }
+        controller.surroundings = { centreOn(it, zoomIn = true, scale = SURROUNDINGS_SCALE, zoomOut = true) }
         controller.northUp = ::northUp
         followedNow.set(followed)
         // Zooms pivot on the view's centre then, so the followed point drifts least.
@@ -680,6 +686,9 @@ private const val LOCATE_SCALE = 32768.0
 /** A few hundred metres across, where a trim's step of a point or two shows; 2^17. */
 private const val TRIM_END_SCALE = 131072.0
 
+/** About five kilometres across on a phone; 2^13. */
+private const val SURROUNDINGS_SCALE = 8192.0
+
 /** For a detour of some tens of metres; 2^17. */
 private const val CLOSE_UP_SCALE = 131072.0
 
@@ -711,12 +720,16 @@ class MapController {
     internal var showAll: () -> Boolean = { false }
     internal var centre: (TrackPoint, Boolean) -> CentreResult = { _, _ -> CentreResult.NotLaidOut }
     internal var closeUp: (TrackPoint) -> Unit = {}
+    internal var surroundings: (TrackPoint) -> CentreResult = { CentreResult.NotLaidOut }
     internal var northUp: () -> Unit = {}
 
     fun zoomIn() = zoomBy(2.0)
     fun zoomOut() = zoomBy(0.5)
     fun showAllTracks() = showAll()
     fun turnNorthUp() = northUp()
+
+    /** With a few kilometres around it, to see which routes are near. */
+    fun showAround(point: TrackPoint) = surroundings(point)
 
     /** Near enough to tell passes over one path apart. */
     fun closeUpOn(point: TrackPoint) = closeUp(point)

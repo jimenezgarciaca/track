@@ -11,6 +11,7 @@ import dev.samuelq.gpx.core.analysis.Detour
 import dev.samuelq.gpx.core.analysis.DetourFinder
 import dev.samuelq.gpx.core.analysis.TrackAnalyzer
 import dev.samuelq.gpx.core.analysis.TrackProfile
+import dev.samuelq.gpx.core.model.GeoBounds
 import dev.samuelq.gpx.core.model.TrackPoints
 import dev.samuelq.gpx.core.model.Waypoint
 import dev.samuelq.gpx.data.db.TrackEntity
@@ -26,6 +27,7 @@ import dev.samuelq.gpx.data.track.ReceivedTrack
 import dev.samuelq.gpx.data.track.TrackEdit
 import dev.samuelq.gpx.data.track.TrackLoadException
 import dev.samuelq.gpx.data.track.TrackRepository
+import dev.samuelq.gpx.data.track.ZoneFilter
 import dev.samuelq.gpx.data.track.title
 import dev.samuelq.gpx.di.appContainer
 import dev.samuelq.gpx.ui.settings.message
@@ -96,6 +98,8 @@ internal data class MapUiState(
     val loading: Boolean = true,
     /** Every row, visible or not; the sheet's actions are about the row. */
     val all: List<TrackEntity> = emptyList(),
+    /** How many tracks pass through the zone; null without one, or while they're being looked for. */
+    val inZone: Int? = null,
 ) {
     fun entity(id: Long): TrackEntity? = all.firstOrNull { it.id == id }
 }
@@ -168,6 +172,18 @@ class MapViewModel(
         .map { (it as? RecordingState.Active)?.followId }
         .distinctUntilChanged()
 
+    private val zoneFilter = ZoneFilter(repository)
+    private val _zone = MutableStateFlow<GeoBounds?>(null)
+
+    /** While set, the map draws the tracks that pass through it, marked for the map or not, and no others. */
+    val zone: StateFlow<GeoBounds?> = _zone.asStateFlow()
+
+    /** To what the map shows now, or off. */
+    fun toggleZone() {
+        _state.update { it.copy(inZone = null) }
+        _zone.update { if (it == null) lastCamera?.area else null }
+    }
+
     /**
      * The screen's state that outlives leaving it, as the map's composition doesn't survive
      * navigating away; see [rememberMapScreenState].
@@ -183,10 +199,17 @@ class MapViewModel(
     init {
         // `update` at every writer: a non-atomic read-modify-write lost renames during geometry loads.
         viewModelScope.launch {
-            combine(repository.tracks, openId, followId) { all, open, followed ->
-                all.filter { it.visible || it.id == open || it.id == followed }
-            }.collect { entities ->
-                _state.update { it.copy(entities = entities, loading = true) }
+            combine(repository.tracks, openId, followId, _zone) { all, open, followed, zone ->
+                val inZone = zone?.let { area -> all.filter { zoneFilter.holds(it, area) }.mapTo(HashSet()) { it.id } }
+                val entities = all.filter {
+                    (if (inZone != null) it.id in inZone else it.visible) || it.id == open || it.id == followed
+                }
+                Triple(entities, zone, inZone?.size)
+            }.collect { (entities, zone, inZone) ->
+                _state.update {
+                    // Not the count of a zone since left.
+                    it.copy(entities = entities, loading = true, inZone = inZone.takeIf { zone == _zone.value })
+                }
                 loadMissing(entities)
             }
         }
